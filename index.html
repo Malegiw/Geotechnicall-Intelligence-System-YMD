@@ -42,6 +42,7 @@
  --co:#1d4ed8;--co2:var(--accent);--acc:var(--site);--ok:var(--success);--warn:var(--warning)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--background);color:var(--foreground);font:14.5px/1.5 var(--font-body);letter-spacing:-.006em;overflow-x:clip;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:var(--font-display);font-weight:500;line-height:1.15;margin:0;letter-spacing:-.02em}
@@ -416,10 +417,15 @@ ul.reasons li{margin:3px 0}
           <label>Beban kolom P (kN)<input id="fP" type="number" value="600"></label>
           <label>Kedalaman pondasi Df (m)<input id="fDf" type="number" step="0.1" value="1.5"></label>
           <label>Faktor keamanan<input id="fFS" type="number" step="0.1" value="3"></label>
-          <label>Jenis tiang<select id="fPile"><option value="driven">Tiang pancang (spun pile)</option><option value="bored">Bored pile</option></select></label>
-          <label>Diameter tiang D (m)<input id="fD" type="number" step="0.05" value="0.4"></label>
+          <label>Jenis tiang<select id="fPile"><option value="driven">Tiang pancang beton (spun pile)</option><option value="bored">Bored pile</option><option value="steel">Steel pipe pile (pancang)</option><option value="helical">Helical pile</option></select></label>
+          <label><span id="fDL">Diameter tiang D (m)</span><input id="fD" type="number" step="any" value="0.4"></label>
           <label>Panjang tiang L (m)<input id="fL" type="number" step="0.5" value="15"></label>
         </div>
+        <div class="grid f-hel" hidden style="margin-top:12px"><label style="grid-column:span 2">Diameter helix (m, pisahkan koma, bawah ke atas bebas)<input id="fHx" value="0.25, 0.30, 0.35" inputmode="decimal"></label></div>
+        <h3 class="f-drive">Data pemancangan (opsional)</h3>
+        <div class="grid f-drive"><label>Pukulan per foot (blows/ft)<input id="fBpf" type="number" step="1" min="0" placeholder="mis. 40"></label><label>Energi palu rated (kJ)<input id="fE" type="number" step="1" min="0" placeholder="mis. 60"></label><label>Efisiensi palu<input id="fEff" type="number" step="0.05" min="0.1" max="1" value="0.8"></label></div>
+        <h3 class="f-hel" hidden>Data instalasi helical (opsional)</h3>
+        <div class="grid f-hel" hidden><label>Tekanan hidrolik (psi)<input id="fPsi" type="number" step="10" min="0" placeholder="mis. 2500"></label><label>Faktor torsi drive head (ft-lb/psi)<input id="fTf" type="number" step="0.01" min="0" placeholder="dari chart motor"></label><label>atau torsi langsung (ft-lb)<input id="fTq" type="number" step="100" min="0" placeholder="mis. 5000"></label><label>Kt (ft⁻¹)<input id="fKt" type="number" step="0.5" min="0"></label></div>
         <div id="fOut"></div>
       </div>
 
@@ -712,41 +718,82 @@ function drawCmp(){const invs=sel.map(byId).filter(Boolean);const el=$('#cmpOut'
 function fillRef(){const cur=$('#fRef').value;const rs=nearest(proj.lat,proj.lon,1e4);
  $('#fRef').innerHTML=rs.slice(0,25).map(r=>`<option value="${esc(r.inv.id)}">${esc(r.inv.id)} · ${f(r.d,2)} km</option>`).join('');
  if(cur&&byId(cur))$('#fRef').value=cur;else{const b=rs.find(r=>r.inv.type==='BH');if(b)$('#fRef').value=b.inv.id}}
+function fnum(s){return parseFloat(String(s??"").replace(",","."))}
+const PILE={driven:'Tiang pancang beton (spun pile)',bored:'Bored pile',steel:'Steel pipe pile (pancang)',helical:'Helical pile'};
+const PILE_S={driven:'pancang',bored:'bor',steel:'pipa baja',helical:'helical'};
+function ktAuto(D){const d=D/.0254;if(d<=1.76)return 10;if(d<=2.9)return 9;if(d<=3.6)return 7;if(d<=4.6)return 6;return +(22/d**.92).toFixed(2)}
+function helixList(o){return String(o.hx||'').split(/[;,\s]+/).map(num).filter(x=>isFinite(x)&&x>0&&x<2).sort((a,b)=>a-b)}
 function calcFound(inv,o){
  const L=dLayers(inv),np=nProf(inv),at=z=>L.find(l=>z>=l.top&&z<l.bot)||L.at(-1),Nz=(a,b)=>{const p=np.filter(p=>p.d>=a&&p.d<=b);return p.length?avg(p.map(p=>p.n)):at((a+b)/2).N};
  const qa=B=>{const z=o.Df+B/2,l=at(z);if(l.coh){const Nc=Math.min(9,5*(1+.2*o.Df/B)*1.2);return{q:Nc*l.su/o.FS,m:'Skempton (su)',l}}const N=Nz(o.Df,o.Df+B),Kd=Math.min(1.33,1+.33*o.Df/B);return{q:(B<=1.2?N/.05:N/.08*((B+.3)/B)**2)*Kd,m:'Meyerhof-Bowles (N-SPT, penurunan 25 mm)',l}};
  let Breq=null,qB=null;for(let B=.6;B<=6.001;B+=.05){const r=qa(B);if(r.q*B*B>=o.P){Breq=B;qB=r;break}}
  const Bc=Breq??6,soft=L.filter(l=>(l.code==='PT'||l.code==='CLs')&&l.top<o.Df+2*Bc).reduce((s,l)=>s+Math.min(l.bot,o.Df+2*Bc)-Math.max(l.top,o.Df),0);
- const pile=Lp=>{let Qs=0,nsf=0;for(let z=.125;z<Lp;z+=.25){const l=at(z),sv=sigv(inv,z);let fs;if(l.code==='PT'){fs=0;nsf+=5*Math.PI*o.D*.25}else if(l.coh){const a=o.pile==='driven'?Math.min(1,.5*(l.su/sv)**-.5):.55;fs=a*l.su}else{const N=l.N;fs=o.pile==='driven'?Math.min(2*N,100):Math.min(clamp(1.5-.245*Math.sqrt(z),.25,1.2)*sv,190)}Qs+=fs*Math.PI*o.D*.25}
-  const lt=at(Lp),Nt=Nz(Lp-1.5,Lp+1.5),Ab=Math.PI*o.D*o.D/4;const qb=lt.coh?9*lt.su:o.pile==='driven'?Math.min(40*Nt*Lp/o.D,400*Nt):Math.min(57.5*Nt,4300);
-  return{Qs,Qb:qb*Ab,Qu:Qs+qb*Ab,Qa:(Qs+qb*Ab)/2.5,nsf}};
+ const phiOf=l=>l.phi||clamp(27.1+.3*l.N-.00054*l.N*l.N,28,40);
+ /* API RP2GEO (pasir) berdasarkan kepadatan dari N-SPT: [delta, fmax kPa, Nq, qmax kPa] */
+ const apiSand=N=>N<10?[20,47.8,12,2900]:N<30?[25,67,20,4800]:N<50?[30,81.3,40,9600]:[35,95.7,50,12000];
+ const hx=helixList(o),FSp=o.pile==='helical'?2:2.5;
+ const pile=Lp=>{let Qs=0,nsf=0,Qb=0;const per=Math.PI*o.D,Ab=Math.PI*o.D*o.D/4;
+  if(o.pile==='helical'){/* metode daya dukung individual tiap helix (spasi >= 3D), gesekan shaft diabaikan */
+   const hs=hx.length?hx:[.3];let z=Lp;const parts=[];[...hs].reverse().forEach((Dh,i)=>{if(i)z-=3*hs[hs.length-i];if(z<=.5)return;const l=at(z),A=Math.PI*(Dh*Dh-o.D*o.D)/4,sv=sigv(inv,z);let q;
+    if(l.code==='PT')q=0;else if(l.coh)q=9*l.su;else{const p=phiOf(l)*Math.PI/180,Nq=Math.exp(Math.PI*Math.tan(p))*Math.tan(Math.PI/4+p/2)**2;q=Math.min(sv*Nq,12000)}
+    parts.push({z,Dh,q});Qb+=q*Math.max(A,0)});
+   for(let y=.125;y<Lp;y+=.25)if(at(y).code==='PT')nsf+=5*per*.25;
+   return{Qs:0,Qb,Qu:Qb,Qa:Qb/FSp,nsf,parts}}
+  for(let z=.125;z<Lp;z+=.25){const l=at(z),sv=sigv(inv,z);let fs;
+   if(l.code==='PT'){fs=0;nsf+=5*per*.25}
+   else if(l.coh){const a=o.pile==='bored'?.55:Math.min(1,.5*(l.su/sv)**-.5);fs=a*l.su}
+   else if(o.pile==='steel'){const[dl,fm]=apiSand(l.N);fs=Math.min(.8*sv*Math.tan(dl*Math.PI/180),fm)}
+   else{const N=l.N;fs=o.pile==='driven'?Math.min(2*N,100):Math.min(clamp(1.5-.245*Math.sqrt(z),.25,1.2)*sv,190)}
+   Qs+=fs*per*.25}
+  const lt=at(Lp),Nt=Nz(Lp-1.5,Lp+1.5),svt=sigv(inv,Lp);let qb;
+  if(lt.coh)qb=9*lt.su;else if(o.pile==='steel'){const[,,Nq,qm]=apiSand(Nt);qb=Math.min(Nq*svt,qm)}else qb=o.pile==='driven'?Math.min(40*Nt*Lp/o.D,400*Nt):Math.min(57.5*Nt,4300);
+  Qb=qb*Ab;return{Qs,Qb,Qu:Qs+Qb,Qa:(Qs+Qb)/FSp,nsf}};
  const pl=pile(o.L),curve=[];for(let Lp=4;Lp<=Math.max(o.L,inv.depth);Lp+=1)curve.push({L:Lp,Qa:pile(Lp).Qa});
+ /* verifikasi lapangan */
+ const field={};
+ if((o.pile==='driven'||o.pile==='steel')&&o.bpf>0&&o.E>0){const Ed=o.E*737.562*o.eff,Nb=o.bpf/12,s=12/o.bpf;
+  const gates=Math.max(0,(1.75*Math.sqrt(Ed)*Math.log10(10*Nb)-100)*4.448);/* FHWA modified Gates, kips -> kN */
+  const enr=2*(Ed/1000)/(s+.1)*4.448;/* ENR palu uap/diesel, sudah termasuk FS 6 */
+  field.drive={Ed,Nb,s,Ru:gates,Qa:gates/3.5,enr}}
+ if(o.pile==='helical'&&(o.psi>0||o.T>0)){const T=o.T>0?o.T:o.psi*o.tf,Kt=o.kt>0?o.kt:ktAuto(o.D),Qu=Kt*T*.004448;field.torque={T,Kt,Qu,Qa:Qu/2,auto:!(o.kt>0)}}
  const top6=L.filter(l=>(l.code==='PT'||l.code==='CLs')&&l.top<6).reduce((s,l)=>s+Math.min(l.bot,6)-l.top,0);
  const why=[],usePile=top6>=1.5||Breq==null||Breq>3.5||soft>=1;
  if(top6>=1.5)why.push(`Terdapat ${f(top6)} m gambut/lempung lunak di 6 m teratas.`);
  if(Breq==null)why.push('Daya dukung dangkal tidak cukup walau lebar 6 m.');else if(Breq>3.5)why.push(`Lebar telapak yang dibutuhkan besar (${f(Breq,2)} m).`);
  if(soft>=1)why.push(`Zona pengaruh tegangan (Df hingga Df+2B) memuat ${f(soft)} m tanah kompresibel: risiko penurunan konsolidasi.`);
  if(!usePile)why.push('Lapisan di bawah dasar pondasi cukup kaku dan tidak ada tanah kompresibel tebal di zona pengaruh.');
- if(L.some(l=>l.code==='PT'))why.push('Gambut ada: abaikan gesekan selimut di gambut, periksa negative skin friction, keasaman tanah/air dan durabilitas beton.');
+ if(L.some(l=>l.code==='PT'))why.push(o.pile==='steel'||o.pile==='helical'?'Gambut ada: abaikan gesekan/daya dukung di gambut, periksa negative skin friction, dan korosi baja di tanah/air asam (galvanis atau tambahan tebal korosi).':'Gambut ada: abaikan gesekan selimut di gambut, periksa negative skin friction, keasaman tanah/air dan durabilitas beton.');
+ if(o.pile==='helical'){const lt=at(o.L);if(lt.code==='PT'||lt.code==='CLs')why.push('Helix terbawah berada di tanah lunak: perpanjang tiang sampai helix menumpu di lapisan yang lebih kaku.');if(!hx.length)why.push('Diameter helix belum diisi: dipakai 1 helix Ø0,30 m.');why.push('Kapasitas helical juga dibatasi kekuatan shaft (tekan, torsi dan tekuk) dan torsi yang tercapai saat instalasi: pakai nilai terkecil antara individual bearing, Kt × T dan kapasitas struktur dari pabrikan.')}
  if((inv.gwl??9)<1.5)why.push(`MAT dangkal (${f(inv.gwl)} m): perlu dewatering saat galian; untuk tangki/struktur basement periksa gaya angkat.`);
  if(o.L>inv.depth)why.push(`Panjang tiang (${o.L} m) melebihi kedalaman investigasi (${f(inv.depth)} m): ekstrapolasi, perlu boring lebih dalam.`);
- return{qB,Breq,soft,pl,curve,usePile,why,top6}}
-function foundInputs(){return{P:+$('#fP').value||0,Df:+$('#fDf').value||1,FS:+$('#fFS').value||3,pile:$('#fPile').value,D:+$('#fD').value||.4,L:+$('#fL').value||10,type:$('#fType').value}}
+ return{qB,Breq,soft,pl,curve,usePile,why,top6,field,FSp,hx}}
+function foundInputs(){return{P:+$('#fP').value||0,Df:fnum($('#fDf').value)||1,FS:fnum($('#fFS').value)||3,pile:$('#fPile').value,D:fnum($('#fD').value)||.4,L:fnum($('#fL').value)||10,type:$('#fType').value,
+ hx:$('#fHx').value,bpf:fnum($('#fBpf').value)||0,E:fnum($('#fE').value)||0,eff:fnum($('#fEff').value)||.8,psi:fnum($('#fPsi').value)||0,tf:fnum($('#fTf').value)||0,T:fnum($('#fTq').value)||0,kt:fnum($('#fKt').value)||0}}
+function foundVis(){const p=$('#fPile').value,dr=p==='driven'||p==='steel',hl=p==='helical';
+ document.querySelectorAll('.f-drive').forEach(e=>e.hidden=!dr);document.querySelectorAll('.f-hel').forEach(e=>e.hidden=!hl);
+ $('#fDL').textContent=hl?'Diameter shaft D (m)':'Diameter tiang D (m)';
+ const d=$('#fD');if(hl&&fnum(d.value)>.2)d.value='0.089';else if(!hl&&fnum(d.value)<.15)d.value=p==='steel'?'0.508':'0.4';
+ $('#fKt').placeholder='otomatis: '+ktAuto(fnum(d.value)||.089)}
 function drawFound(){const inv=byId($('#fRef').value);if(!inv){$('#fOut').innerHTML='';return}
  const o=foundInputs(),r=calcFound(inv,o),d=hav(proj.lat,proj.lon,inv.lat,inv.lon),conf=d<.5?'Tinggi':d<2?'Sedang':'Rendah';
  const nP=Math.ceil(o.P/r.pl.Qa),mx=Math.max(...r.curve.map(c=>c.Qa),1),W=560,H=220,X=v=>50+v/mx*(W-70),Y=z=>20+(z-4)/Math.max(1,(r.curve.at(-1).L-4))*(H-40);
- let cv=`<svg viewBox="0 0 ${W} ${H+20}" role="img" aria-label="Kapasitas izin tiang terhadap panjang"><text x="50" y="12" font-size="12" font-weight="600" fill="var(--ink)">Kapasitas izin tiang tunggal vs panjang</text>`;
+ let cv=`<svg viewBox="0 0 ${W} ${H+20}" role="img" aria-label="Kapasitas izin tiang terhadap panjang"><text x="50" y="12" font-size="12" font-weight="600" fill="var(--ink)">Kapasitas izin tiang tunggal vs panjang (${esc(PILE[o.pile])})</text>`;
  for(let z=5;z<=r.curve.at(-1).L;z+=5)cv+=`<line x1="50" x2="${W-20}" y1="${Y(z)}" y2="${Y(z)}" stroke="var(--line)"/><text x="44" y="${Y(z)+4}" font-size="11" text-anchor="end" fill="var(--mut)">${z} m</text>`;
  const st=Math.pow(10,Math.floor(Math.log10(mx)));for(let v=0;v<=mx;v+=st*(mx/st>5?2:1))cv+=`<text x="${X(v)}" y="${H+14}" font-size="11" text-anchor="middle" fill="var(--mut)">${Math.round(v)}</text>`;
  cv+=`<polyline fill="none" stroke="#1240e0" stroke-width="2" points="${r.curve.map(c=>X(c.Qa)+','+Y(c.L)).join(' ')}"/><circle cx="${X(r.pl.Qa)}" cy="${Y(o.L)}" r="5" fill="#e2581f"/><text x="${W-20}" y="${H+14}" font-size="11" text-anchor="end" fill="var(--mut)">Qall (kN)</text></svg>`;
+ const fd=r.field.drive,ft=r.field.torque,hel=o.pile==='helical';
+ const fieldHtml=fd?`<h3>Verifikasi dari data pemancangan (blows per foot)</h3><div class="cards"><div class="card"><div class="l">FHWA modified Gates · ${f(o.bpf,0)} pukulan/ft (${f(fd.Nb,2)} /inci)</div><div class="big">${f(fd.Qa,0)} kN</div><div class="l">Ru ${f(fd.Ru,0)} kN, FS 3,5 · Ed ${f(fd.Ed/1000,1)} kip-ft (${f(o.E,1)} kJ × ${f(o.eff,2)})</div></div><div class="card"><div class="l">Engineering News (ENR, pembanding)</div><div class="big">${f(fd.enr,0)} kN</div><div class="l">set ${f(fd.s,3)} inci/pukulan, FS 6 sudah termasuk</div></div><div class="card"><div class="l">Perbandingan dengan statis</div><div class="big">${f(fd.Qa/r.pl.Qa*100,0)}%</div><div class="l">Gates / statis (${f(r.pl.Qa,0)} kN)</div></div></div>`
+ :ft?`<h3>Verifikasi dari torsi instalasi</h3><div class="cards"><div class="card"><div class="l">Qu = Kt × T (AC358)</div><div class="big">${f(ft.Qa,0)} kN</div><div class="l">Qu ${f(ft.Qu,0)} kN, FS 2</div></div><div class="card"><div class="l">Torsi instalasi akhir</div><div class="big">${f(ft.T,0)} ft-lb</div><div class="l">${o.T>0?'input langsung':`${f(o.psi,0)} psi × ${f(o.tf,2)} ft-lb/psi`} = ${f(ft.T*1.3558/1000,1)} kN·m</div></div><div class="card"><div class="l">Faktor korelasi Kt</div><div class="big">${f(ft.Kt,1)} /ft</div><div class="l">${ft.auto?'otomatis dari diameter shaft':'input'} · ${f(ft.Kt*3.281,1)} /m</div></div><div class="card"><div class="l">Perbandingan dengan statis</div><div class="big">${f(ft.Qa/r.pl.Qa*100,0)}%</div><div class="l">torsi / individual bearing (${f(r.pl.Qa,0)} kN)</div></div></div>`
+ :(o.pile==='driven'||o.pile==='steel')?`<p class="note">Isi pukulan per foot dan energi palu untuk verifikasi kapasitas dari data pemancangan.</p>`:hel?`<p class="note">Isi tekanan hidrolik (psi) dan faktor torsi drive head, atau torsi langsung, untuk verifikasi kapasitas dari torsi instalasi.</p>`:'';
  $('#fOut').innerHTML=`<div class="rec ${r.usePile?'pile':''}"><div class="note">Rekomendasi screening untuk ${esc(o.type.toLowerCase())} · referensi ${esc(inv.id)} (${f(d,2)} km, keyakinan ${conf})</div><div class="big" style="margin:4px 0">${r.usePile?'Pertimbangkan pondasi dalam (tiang)':'Pondasi dangkal memungkinkan'}</div><ul class="reasons">${r.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>
  <div class="cards"><div class="card"><div class="l">Daya dukung izin dangkal</div><div class="big">${r.qB?f(r.qB.q,0):'–'} kPa</div><div class="l">${r.qB?esc(r.qB.m):'tidak memenuhi'}</div></div>
  <div class="card"><div class="l">Telapak bujur sangkar perlu (P = ${o.P} kN)</div><div class="big">${r.Breq?f(r.Breq,2)+' m':'> 6 m'}</div><div class="l">Df = ${o.Df} m, FS = ${o.FS}</div></div>
- <div class="card"><div class="l">Tiang ${o.pile==='driven'?'pancang':'bor'} Ø${o.D} m, L = ${o.L} m</div><div class="big">${f(r.pl.Qa,0)} kN</div><div class="l">Qs ${f(r.pl.Qs,0)} + Qb ${f(r.pl.Qb,0)} kN, FS 2,5</div></div>
- <div class="card"><div class="l">Jumlah tiang per kolom</div><div class="big">${isFinite(nP)?nP:'–'}</div><div class="l">tanpa efisiensi grup</div></div></div>
- ${cv}
- <p class="note">Metode: dangkal kohesif Skempton (Nc ≤ 9, su), granular Meyerhof-Bowles berbasis N-SPT untuk penurunan 25 mm. Tiang: selimut kohesif metode α (API untuk pancang, 0,55 untuk bor), selimut granular Meyerhof 2N kPa (pancang) atau metode β O'Neill-Reese (bor); ujung 9su atau Meyerhof 40N·L/D ≤ 400N (pancang), 57,5N ≤ 4300 kPa (bor). Belum termasuk penurunan, efisiensi grup, beban lateral, likuifaksi dan negative skin friction.</p>`}
-['#fRef','#fType','#fP','#fDf','#fFS','#fPile','#fD','#fL'].forEach(s=>$(s).addEventListener('input',drawFound));
+ <div class="card"><div class="l">${esc(PILE[o.pile])} ${hel?`shaft Ø${o.D} m, helix ${(r.hx.length?r.hx:[.3]).map(x=>'Ø'+x).join(' / ')} m`:`Ø${o.D} m`}, L = ${o.L} m</div><div class="big">${f(r.pl.Qa,0)} kN</div><div class="l">${hel?`Σ helix ${f(r.pl.Qb,0)} kN (individual bearing), FS 2`:`Qs ${f(r.pl.Qs,0)} + Qb ${f(r.pl.Qb,0)} kN, FS 2,5`}</div></div>
+ <div class="card"><div class="l">Jumlah tiang per kolom</div><div class="big">${isFinite(nP)?nP:'–'}</div><div class="l">tanpa efisiensi grup, dari kapasitas statis</div></div></div>
+ ${cv}${fieldHtml}
+ <p class="note">Metode: dangkal kohesif Skempton (Nc ≤ 9, su), granular Meyerhof-Bowles berbasis N-SPT untuk penurunan 25 mm. Tiang: selimut kohesif metode α (API untuk pancang dan pipa baja, 0,55 untuk bor), selimut granular Meyerhof 2N kPa (pancang), β O'Neill-Reese (bor), atau API RP2GEO K = 0,8, δ dan batas per kepadatan (pipa baja, ujung dianggap plugged); ujung 9su, Meyerhof 40N·L/D ≤ 400N (pancang), 57,5N ≤ 4300 kPa (bor), Nq·σ'v dengan batas API (pipa baja). Helical: individual bearing tiap helix (9su atau σ'v·Nq), spasi ≥ 3D, gesekan shaft diabaikan, FS 2. Data lapangan: FHWA modified Gates Ru = 1,75√Ed·log(10Nb) − 100 kips (FS 3,5) dan ENR sebagai pembanding; helical Qu = Kt·T (ICC-ES AC358, Kt 10/9/7/6 ft⁻¹ untuk shaft 1,75"/2,875"/3,5"/4,5", di atasnya Perko 22/d^0,92). Belum termasuk penurunan, efisiensi grup, beban lateral, likuifaksi, negative skin friction dan tekuk shaft helical.</p>`}
+['#fRef','#fType','#fP','#fDf','#fFS','#fPile','#fD','#fL','#fHx','#fBpf','#fE','#fEff','#fPsi','#fTf','#fTq','#fKt'].forEach(s=>$(s).addEventListener('input',drawFound));
+$('#fPile').addEventListener('change',()=>{foundVis();drawFound()});$('#fD').addEventListener('input',()=>{$('#fKt').placeholder='otomatis: '+ktAuto(fnum($('#fD').value)||.089)});foundVis();
 
 /* ---------- upload / extraction ---------- */
 const ulog=m=>{const e=$('#ulog');e.hidden=false;e.textContent+=m+'\n';e.scrollTop=1e6};
@@ -950,7 +997,7 @@ function reportHtml(){
  <h2>2. Data SI terdekat</h2><table><thead><tr><th>ID</th><th>Jenis</th><th>Proyek</th><th class="n">Jarak (km)</th><th class="n">Kedalaman (m)</th><th class="n">Tanah lunak (m)</th><th class="n">N≥30 pada (m)</th></tr></thead><tbody>${rs.map(x=>{const s=summary(x.inv);return`<tr><td>${esc(x.inv.id)}</td><td>${esc(x.inv.type)}</td><td>${esc(x.inv.project)}</td><td class="n">${f(x.d,2)}</td><td class="n">${f(x.inv.depth)}</td><td class="n">${f(s.soft)}</td><td class="n">${s.hard!=null?f(s.hard):'–'}</td></tr>`}).join('')}</tbody></table>
  <h2>3. Profil tanah referensi ${esc(inv.id)}</h2><p>Elevasi +${f(inv.elev)} m, muka air tanah ${f(inv.gwl)} m, kedalaman ${f(inv.depth)} m.</p><div class="plots">${logSvgs(inv).join('')}</div>
  <table><thead><tr><th>Kedalaman (m)</th><th>Lapisan</th><th class="n">N</th><th class="n">su (kPa)</th><th class="n">φ' (°)</th><th class="n">γ (kN/m³)</th></tr></thead><tbody>${L.map(l=>`<tr><td>${f(l.top)}–${f(l.bot)}</td><td>${esc(U[l.code][0])}</td><td class="n">${f(l.N)}</td><td class="n">${l.su?f(l.su,0):'–'}</td><td class="n">${l.phi?f(l.phi):'–'}</td><td class="n">${f(l.g)}</td></tr>`).join('')}</tbody></table>
- <h2>4. Screening pondasi</h2><table><tbody><tr><td>Struktur</td><td>${esc(o.type)}, beban kolom ${o.P} kN</td></tr><tr><td>Pondasi dangkal</td><td>Df ${o.Df} m, FS ${o.FS}: q izin ${r.qB?f(r.qB.q,0)+' kPa, lebar perlu '+f(r.Breq,2)+' m':'tidak memenuhi hingga B = 6 m'}</td></tr><tr><td>Tiang tunggal</td><td>${o.pile==='driven'?'Pancang':'Bor'} Ø${o.D} m, L ${o.L} m: Qult ${f(r.pl.Qu,0)} kN, Qizin ${f(r.pl.Qa,0)} kN (FS 2,5), ${Math.ceil(o.P/r.pl.Qa)} tiang per kolom</td></tr></tbody></table>
+ <h2>4. Screening pondasi</h2><table><tbody><tr><td>Struktur</td><td>${esc(o.type)}, beban kolom ${o.P} kN</td></tr><tr><td>Pondasi dangkal</td><td>Df ${o.Df} m, FS ${o.FS}: q izin ${r.qB?f(r.qB.q,0)+' kPa, lebar perlu '+f(r.Breq,2)+' m':'tidak memenuhi hingga B = 6 m'}</td></tr><tr><td>Tiang tunggal</td><td>${esc(PILE[o.pile])} Ø${o.D} m${o.pile==='helical'?' (helix '+(r.hx.length?r.hx:[.3]).join(' / ')+' m)':''}, L ${o.L} m: Qult ${f(r.pl.Qu,0)} kN, Qizin ${f(r.pl.Qa,0)} kN (FS ${o.pile==='helical'?'2':'2,5'}), ${Math.ceil(o.P/r.pl.Qa)} tiang per kolom</td></tr>${r.field.drive?`<tr><td>Data pemancangan</td><td>${f(o.bpf,0)} pukulan/ft, energi ${f(o.E,1)} kJ × ${f(o.eff,2)}: FHWA Gates Qizin ${f(r.field.drive.Qa,0)} kN (FS 3,5), ENR ${f(r.field.drive.enr,0)} kN</td></tr>`:''}${r.field.torque?`<tr><td>Torsi instalasi</td><td>T ${f(r.field.torque.T,0)} ft-lb, Kt ${f(r.field.torque.Kt,1)} ft⁻¹: Qult ${f(r.field.torque.Qu,0)} kN, Qizin ${f(r.field.torque.Qa,0)} kN (FS 2)</td></tr>`:''}</tbody></table>
  ${sel.length>1?`<h2>5. Penampang stratigrafi</h2><p>Titik: ${sel.map(esc).join(' → ')}</p>${sectionSvg(sel)}`:''}
  <h2>${sel.length>1?6:5}. Rekomendasi tindak lanjut</h2><ul><li>Lakukan penyelidikan tanah spesifik lokasi: minimal satu boring dengan SPT hingga lapisan keras dan CPT/sondir di setiap kelompok pondasi utama.</li><li>Uji laboratorium konsolidasi untuk lapisan gambut/lempung lunak bila ada, untuk analisis penurunan.</li><li>Verifikasi kapasitas tiang dengan uji beban statik atau PDA pada tahap konstruksi.</li></ul>`}
 function drawRep(){$('#rep').innerHTML=(byId($('#fRef').value)||byId(active))?reportHtml():'<p>Belum ada data SI. Upload laporan SI di tab Upload SI.</p>'}
