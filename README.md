@@ -1,0 +1,67 @@
+# Geotechnical Intelligence System (WK Rokan)
+
+Web app database geoteknik terintegrasi: peta GIS, log borehole/SPT/CPT, penampang stratigrafi, pencarian SI terdekat, perbandingan parameter, preliminary foundation screening, upload PDF laporan SI, dan export laporan.
+
+Aplikasi ini **satu file statis** (`index.html`). Tidak ada server, tidak perlu build, dan tidak perlu API key.
+
+## Fitur versi hosted
+- **Basemap:** citra satelit Esri World Imagery (default), OpenStreetMap, Esri Topo, atau tanpa basemap. Pindah lewat tombol layer di kanan atas peta. Overlay tambahan: grid koordinat, kota (perkiraan), skala.
+- **Penyimpanan:** data tersimpan di browser masing-masing pengguna (IndexedDB, dengan cadangan localStorage). Data **tidak** otomatis terbagi antar pengguna atau antar komputer.
+- **Berbagi / backup data:** tab Laporan → *Ekspor database (.json)*. Rekan Anda cukup *Impor database (.json)*. Tombolnya ada di tab Upload SI dan tab Laporan.
+- **Upload PDF:** teks dibaca di browser memakai pdf.js, lalu diurai dengan parser aturan (regex). Koordinat desimal, DMS dan UTM 47N/48N dikenali, dan sondir kg/cm² dikonversi ke MPa/kPa. Hasilnya selalu ditinjau dulu sebelum disimpan.
+- **Upload banyak file sekaligus:** pilih atau tarik beberapa PDF, atau file .zip berisi PDF (subfolder ikut dibaca). File diproses berurutan dengan progres per file, lalu semua hasil tampil di satu tabel tinjauan: ID dan koordinat bisa dikoreksi, dan ada peringatan untuk koordinat kosong, ID duplikat, atau ID yang akan menimpa data lama. Setelah itu simpan sekaligus. PDF hasil scan ditandai dan perlu diisi manual (atau diproses di versi artifact dengan Claude).
+- **PDF → Markdown:** setiap PDF diubah dulu menjadi Markdown per halaman. Tabel tetap berbentuk tabel `| … |`, dan tombol *Unduh Markdown (.md)* tersedia. Halaman yang berupa gambar (scan, grafik, log hasil gambar) **tidak** diubah: di versi artifact halaman itu dikirim langsung sebagai gambar ke Claude, sehingga kedalaman dan nilai dibaca dari gambarnya.
+- **Parser aturan** mengenali format laporan Indonesia yang umum: tabel lapisan bernomor (*No | Kedalaman | Tebal | Deskripsi*, termasuk deskripsi yang berlanjut ke baris berikutnya), tabel SPT (*No | depth | N1 N2 N3 | ∑N*), header log (*COORDINATE : X / Y*, *FINAL GWL*), dan laporan sondir dengan banyak titik (*Test No. : S - 01 …*, kolom CR/TR/SF/TSF/LSF dalam kg/cm²).
+- **Koordinat:** desimal, DMS (LU/BT) dan UTM (Easting 6 digit) dikonversi otomatis. Koordinat dengan sistem lain tetap disimpan apa adanya (`coord_raw`) dan ditandai, tidak pernah ditebak.
+- **Pilihan sistem koordinat:** form input, lokasi proyek (SI terdekat), tabel tinjauan upload dan tabel tempel bisa memakai *Derajat (lintang, bujur; desimal atau DMS)* atau *UTM 47N/48N (Easting, Northing)*. Data selalu disimpan dalam derajat WGS84. Log titik menampilkan keduanya.
+- **Tampilan v2 (13 Des 2026):** desain ulang netral terang/gelap (tombol tema di kanan atas), menu dengan ikon dan indikator geser, tab **Database** (tabel semua titik: filter ID/proyek, filter BH/CPT, urutkan kolom, centang untuk dijadikan pilihan penampang, zoom ke hasil, unduh CSV hasil filter), palet perintah **Ctrl/⌘ K** (cari titik, buka menu, ekspor/impor, ganti tema), notifikasi toast, pembatas peta/panel yang bisa diseret (klik dua kali untuk reset), tombol *tampilkan semua titik* dan *perbesar peta*, koordinat kursor (derajat + UTM) di pojok peta (klik kanan peta untuk menyalin), tombol `/` untuk fokus ke pencarian ID. Pola UI diadaptasi dari komponen gratis Arc (uiarc.dev), beUI dan bencho.dev, ditulis ulang dalam JS biasa tanpa build step. Versi lama ada di `v1-backup/` (jangan ikut di-commit bila tidak perlu).
+- **Export:** laporan .html (bisa dicetak ke PDF lewat Ctrl/Cmd+P), data .csv, dan database .json.
+
+## Deploy ke GitHub Pages
+1. Buat repository baru di GitHub, misalnya `geotech-intelligence`.
+2. Upload `index.html`, `README.md` dan `.nojekyll` ke branch `main`. Bisa lewat *Add file → Upload files*, atau dengan perintah:
+   ```bash
+   git init && git add . && git commit -m "Initial version"
+   git branch -M main
+   git remote add origin https://github.com/<akun-anda>/geotech-intelligence.git
+   git push -u origin main
+   ```
+3. Buka **Settings → Pages**. Pada *Source*, pilih *Deploy from a branch*, branch `main`, folder `/ (root)`, lalu **Save**.
+4. Setelah 1–2 menit, aplikasi bisa dibuka di `https://<akun-anda>.github.io/geotech-intelligence/`.
+
+**Catatan repository privat:** GitHub Pages untuk repository privat butuh paket GitHub Pro/Team/Enterprise. Halaman yang dihasilkan tetap bisa dibuka publik. Kalau isinya tidak boleh publik, pakai hosting internal (lihat di bawah).
+
+## Alternatif hosting
+- **Vercel / Netlify:** import repository, framework "Other", tanpa build command, output directory `/`.
+- **Server internal / intranet:** salin `index.html` ke web server mana pun (IIS, nginx, Apache). Komputer pengguna tetap perlu akses internet ke CDN dan tile peta (lihat dependensi).
+
+## Dependensi eksternal (dimuat saat runtime)
+| Kegunaan | Sumber |
+|---|---|
+| Leaflet 1.9.4 | cdnjs.cloudflare.com |
+| pdf.js 3.11.174 | cdnjs.cloudflare.com (dimuat saat upload PDF) |
+| JSZip 3.10.1 | cdnjs.cloudflare.com (dimuat saat upload .zip) |
+| Font Inter, Space Grotesk | fonts.googleapis.com |
+| Tile OSM | tile.openstreetmap.org (patuhi tile usage policy; untuk pemakaian berat pakai penyedia tile sendiri) |
+| Tile Esri | server.arcgisonline.com (pemakaian non-komersial/evaluasi; untuk produksi cek ketentuan Esri / ArcGIS Location Platform) |
+
+## Alur kerja tanpa API key (pakai langganan Claude)
+Ekstraksi PDF dengan AI dilakukan di **versi artifact di claude.ai**, yang memakai langganan Claude Anda. Versi hosted cukup menerima hasilnya.
+
+1. Buka artifact *Geotechnical Intelligence System* di claude.ai, lalu masuk ke tab **Upload SI**.
+2. Upload PDF laporan SI. Untuk banyak laporan, pilih beberapa PDF sekaligus atau satu file .zip; opsi **Ekstraksi dengan Claude** aktif otomatis per file, termasuk PDF hasil scan. Untuk satu PDF, tekan **Ekstraksi dengan Claude** (atau **Baca halaman scan dengan Claude**).
+3. Periksa form tinjauan, lalu tekan **Simpan ke database**. Ulangi untuk setiap titik.
+4. Di bagian **Database titik SI** (tab Upload SI), tekan **Ekspor database (.json)**.
+5. Buka versi hosted, masuk ke tab **Upload SI**, lalu tekan **Impor database (.json)** dan pilih file tadi.
+
+Format .json kedua versi sama (`{"format":"geotech-si-db","version":1,"data":[...]}`; daftar titik biasa juga diterima). Impor selalu **menggabungkan**: titik dengan ID sama diperbarui, titik lain tetap ada. Jadi data bisa bolak-balik di antara kedua versi tanpa ada yang hilang.
+
+## Yang butuh API key atau backend (belum ada di versi ini)
+- **Database bersama multi-user**, misalnya Supabase/PostGIS atau Firebase. Butuh backend dan kunci proyek. Saat ini setiap browser menyimpan datanya sendiri.
+- **Ekstraksi PDF dengan AI langsung di versi hosted.** Ini butuh Claude API key, jadi sengaja tidak dipakai. Gunakan alur kerja artifact → .json di atas.
+- **Basemap komersial** seperti Mapbox, MapTiler atau Google. Butuh API key masing-masing.
+
+## Batasan teknis
+- Rekomendasi pondasi hanya untuk **screening awal** dan memakai korelasi empiris (Skempton, Meyerhof-Bowles, metode α/β, Meyerhof tip). Hasilnya tidak menggantikan penyelidikan tanah spesifik lokasi maupun desain oleh geotechnical engineer yang berwenang.
+- Batas WK Rokan dan posisi kota di peta hanya indikatif, bukan data resmi.
+- Parser PDF bersifat heuristik. Format laporan kontraktor yang berbeda bisa terbaca keliru, jadi selalu periksa form tinjauan sebelum menyimpan.
