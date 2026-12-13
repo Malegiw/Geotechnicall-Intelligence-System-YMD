@@ -660,7 +660,7 @@ function drawLog(){const inv=byId(active);const el=$('#t-log');if(!inv){el.inner
  <h3>Parameter per lapisan</h3><table class="stack"><thead><tr><th>Kedalaman (m)</th><th>Lapisan</th><th class="n">N rata-rata</th><th class="n">su (kPa)</th><th class="n">φ' (°)</th><th class="n">γ (kN/m³)</th></tr></thead><tbody>${L.map(l=>`<tr><td>${f(l.top)}–${f(l.bot)}</td><td><span style="display:inline-block;width:10px;height:10px;background:${U[l.code][1]};margin-inline-end:6px"></span>${esc(U[l.code][0])}</td><td class="n">${f(l.N)}</td><td class="n">${l.su?f(l.su,0):'–'}</td><td class="n">${l.phi?f(l.phi):'–'}</td><td class="n">${f(l.g)}</td></tr>`).join('')}</tbody></table>
  ${inv.lab&&inv.lab.length?`<h3>Hasil uji laboratorium</h3><table class="stack"><thead><tr><th>Kedalaman (m)</th><th>Lapisan</th><th class="n">γ</th><th class="n">w (%)</th><th class="n">LL</th><th class="n">PI</th><th class="n">su (kPa)</th><th class="n">φ' (°)</th></tr></thead><tbody>${inv.lab.map(s=>`<tr><td>${f(s.d)}</td><td>${esc(U[unitOf(s.code)][0])}</td><td class="n">${f(s.g)}</td><td class="n">${s.w??'–'}</td><td class="n">${s.LL??'–'}</td><td class="n">${s.PI??'–'}</td><td class="n">${s.su??'–'}</td><td class="n">${s.phi??'–'}</td></tr>`).join('')}</tbody></table>`:''}
  <p class="note">su dari lab bila ada, selain itu korelasi su ≈ 5·N (Stroud). φ' dari korelasi Peck/Hatanaka.</p>`;
- $('#lSel').onclick=()=>toggleSel(inv.id);$('#lRef').onclick=()=>{$('#fRef').value=inv.id;go('pondasi');drawFound()}}
+ $('#lSel').onclick=()=>toggleSel(inv.id);uiCoordEdit(inv);$('#lRef').onclick=()=>{$('#fRef').value=inv.id;go('pondasi');drawFound()}}
 
 /* ---------- tab: nearest ---------- */
 function nearest(lat,lon,rad){return ALL().map(inv=>({inv,d:hav(lat,lon,inv.lat,inv.lon)})).filter(r=>r.d<=rad).sort((a,b)=>a.d-b.d)}
@@ -1081,6 +1081,31 @@ function clsTree(xs){const T={};xs.forEach(x=>{const c=clsOf(x);((T[c.field]=T[c
 function clsOptions(xs,allLabel,withReports){const T=clsTree(xs),n=o=>Object.values(o).reduce((s,v)=>s+(typeof v==='number'?v:n(v)),0),srt=o=>Object.keys(o).sort((a,b)=>(a==='Belum diklasifikasi'||a==='Lokasi lain')-(b==='Belum diklasifikasi'||b==='Lokasi lain')||a.localeCompare(b,'id',{numeric:true}));
  return`<option value="">${esc(allLabel)} (${xs.length})</option>`+srt(T).map(fl=>`<optgroup label="${esc(clsLabel(fl))}"><option value="${esc('f:'+fl)}">Semua di ${esc(clsLabel(fl))} (${n(T[fl])})</option>${srt(T[fl]).map(st=>`<option value="${esc('s:'+fl+'|'+st)}">  ${esc(st)} (${n(T[fl][st])})</option>${withReports&&Object.keys(T[fl][st]).length>1?Object.keys(T[fl][st]).sort((a,b)=>a.localeCompare(b,'id',{numeric:true})).map(p=>`<option value="${esc('p:'+p)}">    ↳ ${esc(p)} (${T[fl][st][p]})</option>`).join(''):''}`).join('')}</optgroup>`).join('')}
 function clsFill(sel,allLabel,withReports){const e=$(sel);if(!e)return;const cur=e.value;e.innerHTML=clsOptions(ALL(),allLabel,withReports);if([...e.options].some(o=>o.value===cur))e.value=cur}
+
+/* ---------- koreksi koordinat titik yang sudah tersimpan ---------- */
+var uiCE={open:false,drag:null};
+function uiCoordEdit(inv){const m=$("#t-log .meta");if(!m||!inv||!uiCE)return;
+ const d=document.createElement('details');d.className='section';d.id='cEdit';d.open=uiCE.open||uiCE.drag===inv.id;
+ d.innerHTML=`<summary style="cursor:pointer;font-weight:500">Koreksi koordinat titik ${esc(inv.id)}</summary><p class="note">Pilih sistem koordinat, isi nilai yang benar lalu simpan. Atau tekan <b>Geser di peta</b>, seret simbol titik ke posisi yang benar, lalu simpan. Data lapisan, SPT dan CPT tidak berubah.</p>
+ <div class="grid"><label>Sistem koordinat<select id="cSys">${sysOpts('deg')}</select></label><label><span id="cXL">Lintang (°)</span><input id="cX" inputmode="decimal"></label><label><span id="cYL">Bujur (°)</span><input id="cY" inputmode="decimal"></label></div>
+ <p class="note" id="cConv"></p><div class="row"><button class="pri sm" id="cSave" type="button">Simpan koordinat</button><button class="sm" id="cDrag" type="button" aria-pressed="false">Geser di peta</button><button class="sm" id="cReset" type="button">Batal</button><span class="note" id="cMsg"></span></div>`;
+ m.after(d);d.addEventListener('toggle',()=>{uiCE.open=d.open});
+ const [x,y]=fromLL('deg',inv.lat,inv.lon);$('#cX').value=x;$('#cY').value=y;
+ const conv=()=>{const ll=toLL($('#cSys').value,$('#cX').value,$('#cY').value);if(!ll){$('#cConv').textContent='';return}const dd=hav(inv.lat,inv.lon,ll[0],ll[1])*1000,z=Math.floor((ll[1]+180)/6)+1,[e,n]=ll2utm(ll[0],ll[1],z);$('#cConv').textContent=`= ${ll[0].toFixed(6)}°, ${ll[1].toFixed(6)}° · UTM ${z}N E ${e.toFixed(2)} N ${n.toFixed(2)}`+(dd>.05?` · bergeser ${dd<1000?dd.toFixed(1)+' m':(dd/1000).toFixed(3)+' km'} dari posisi tersimpan`:'')};
+ bindSys('#cSys','#cX','#cY','#cXL','#cYL',conv);['#cX','#cY'].forEach(s=>$(s).addEventListener('input',conv));
+ const mk=()=>marks[inv.id];
+ $('#cDrag').onclick=()=>{const k=mk();if(!k){$('#cMsg').textContent='Simbol titik tidak tampil di peta (cek filter lapisan).';return}
+  if(uiCE.drag===inv.id){k.dragging.disable();uiCE.drag=null;$('#cDrag').setAttribute('aria-pressed','false');$('#cDrag').textContent='Geser di peta';return}
+  uiCE.drag=inv.id;UI.full(false);k.setZIndexOffset(10000);k.dragging.enable();$('#cDrag').setAttribute('aria-pressed','true');$('#cDrag').textContent='Selesai menggeser';map.setView(k.getLatLng(),Math.max(map.getZoom(),17));$('#cMsg').textContent='Seret simbol '+inv.id+' di peta, lalu tekan Simpan koordinat.';
+  k.off('dragend');k.on('dragend',e=>{const p=e.target.getLatLng(),s=$('#cSys').value,[a,b]=fromLL(s,p.lat,p.lng);$('#cX').value=a;$('#cY').value=b;conv()})};
+ $('#cReset').onclick=()=>{uiCE.drag=null;refresh()};
+ $('#cSave').onclick=async()=>{const s=$('#cSys').value,ll=toLL(s,$('#cX').value,$('#cY').value);
+  if(!ll||ll[0]<-11||ll[0]>7||ll[1]<94||ll[1]>142){$('#cMsg').textContent='Koordinat tidak valid atau di luar Indonesia. Cek sistem koordinat yang dipilih.';return}
+  const u=UPLOADS.find(v=>v.id===inv.id)||inv,old=String(u.coord_raw||''),printed=old.replace(/^Dikoreksi manual[^;]*;?\s*(tertulis\s*)?/i,'').split(/\s[—–-]{1,2}\s|POSISI/i)[0].trim(),dt=new Date(),ds=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+  u.lat=+ll[0].toFixed(7);u.lon=+ll[1].toFixed(7);u.coord_raw=(`Dikoreksi manual ${ds}: ${s==='deg'?'derajat':s==='utm47'?'UTM 47N':'UTM 48N'} ${$('#cX').value.trim()}, ${$('#cY').value.trim()}`+(printed?`; tertulis ${printed}`:'')).slice(0,120);
+  if(u!==inv){inv.lat=u.lat;inv.lon=u.lon;inv.coord_raw=u.coord_raw}
+  uiCE.drag=null;await persistImported([u]);refresh();map.setView([u.lat,u.lon],Math.max(map.getZoom(),16));$('#uMsg').textContent=`Koordinat ${u.id} tersimpan: ${u.lat.toFixed(6)}, ${u.lon.toFixed(6)}.`};
+ if(uiCE.drag===inv.id){const k=mk();if(k){k.setZIndexOffset(10000);k.dragging.enable();$('#cDrag').setAttribute('aria-pressed','true');$('#cDrag').textContent='Selesai menggeser'}}}
 
 /* ---------- UI v2: shell, tema, toast, command palette, database, resizable split ----------
    Pola interaksi diadaptasi (ditulis ulang dalam JS biasa) dari komponen gratis Arc (command-palette,
