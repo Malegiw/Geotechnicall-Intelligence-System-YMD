@@ -275,6 +275,7 @@ ul.reasons li{margin:3px 0}
 .cmdk-foot{display:flex;gap:14px;padding:8px 14px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted)}
 
 /* map markers (unchanged symbology) */
+.stkc{width:8px;height:8px;border-radius:50%;background:#fff;border:2px solid #111;box-shadow:0 0 0 2px rgba(255,255,255,.6)}
 .mk{width:14px;height:14px;border:1.5px solid #000;box-shadow:0 0 0 1.5px #fff;background:conic-gradient(#000 0 25%,#fff 0 50%,#000 0 75%,#fff 0);transition:transform .15s var(--ease)}
 .mk.cpt{border:0;box-shadow:none;width:16px;height:16px;background:#b8d430;clip-path:polygon(50% 0,100% 100%,0 100%)}
 .mk.cpt::after{content:"";display:block;width:100%;height:100%;background:#1c2a00;clip-path:polygon(50% 0,100% 100%,0 100%,50% 0,50% 18%,14% 88%,86% 88%,50% 18%)}
@@ -580,10 +581,14 @@ let pjMark=null;
 function drawMarks(){
  lay.clearLayers();marks={};
  const show={BH:$('#fBH').checked,CPT:$('#fCPT').checked,UP:$('#fUP').checked};
+ const vis=ALL().filter(inv=>inv.src==='upload'?show.UP:show[inv.type]),stk={};
+ vis.forEach(inv=>{const key=inv.lat.toFixed(6)+','+inv.lon.toFixed(6);(stk[key]=stk[key]||[]).push(inv.id)});
  ALL().forEach(inv=>{if(inv.src==='upload'?!show.UP:!show[inv.type])return;
   const cls=['mk',inv.type==='CPT'?'cpt':'',inv.src==='upload'?'up':'',sel.includes(inv.id)?'sel':'',inv.id===active?'act':''].join(' ');
-  const m=L.marker([inv.lat,inv.lon],{icon:L.divIcon({className:'',html:`<div class="${cls}"></div>`,iconSize:[16,16],iconAnchor:[8,8]}),title:inv.id,keyboard:true});
-  m.bindTooltip(esc(inv.id),{permanent:true,direction:'right',className:'lbl',offset:[8,0]});
+  const g=stk[inv.lat.toFixed(6)+','+inv.lon.toFixed(6)],k=g.indexOf(inv.id),n=g.length,R=n>1?16+n*3:0,ang=-Math.PI/2+2*Math.PI*k/n,dx=Math.round(R*Math.cos(ang)),dy=Math.round(R*Math.sin(ang));
+  const m=L.marker([inv.lat,inv.lon],{icon:L.divIcon({className:'',html:`<div class="${cls}"></div>`,iconSize:[16,16],iconAnchor:[8-dx,8-dy]}),title:inv.id+(n>1?` (bertumpuk dengan ${n-1} titik lain pada koordinat yang sama)`:''),keyboard:true});
+  if(n>1&&k===0)L.marker([inv.lat,inv.lon],{icon:L.divIcon({className:'',html:'<div class="stkc"></div>',iconSize:[8,8],iconAnchor:[4,4]}),interactive:false}).addTo(lay);
+  m.bindTooltip(esc(inv.id),{permanent:true,direction:'right',className:'lbl',offset:[8+dx,dy]});
   m.on('click',()=>onMarker(inv.id));m.addTo(lay);marks[inv.id]=m});
  {const cur=$('#area').value,ps=[...new Set(ALL().map(x=>x.project))].sort();$('#area').innerHTML='<option value="">Semua proyek</option>'+ps.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('');if(ps.includes(cur))$('#area').value=cur}
  $('#ids').innerHTML=ALL().map(x=>`<option value="${esc(x.id)}">`).join('');
@@ -603,7 +608,7 @@ map.on('click',e=>{if(!picking)return;picking=false;$('#pick').classList.remove(
 $('#pick').onclick=()=>{picking=!picking;$('#pick').classList.toggle('on',picking);$('#pick span').textContent=picking?'Klik di peta… (Esc batal)':'Taruh lokasi proyek'};
 
 $('#area').onchange=e=>{const v=e.target.value,xs=ALL().filter(x=>x.project===v);if(xs.length)map.fitBounds(L.latLngBounds(xs.map(x=>[x.lat,x.lon])).pad(.3),{maxZoom:15});else fitAll()};
-$('#q').onchange=e=>{const v=e.target.value.trim().toUpperCase();const x=ALL().find(x=>x.id.toUpperCase()===v)||ALL().find(x=>x.id.toUpperCase().includes(v));if(x){active=x.id;map.setView([x.lat,x.lon],15);go('log');refresh()}};
+$('#q').onchange=e=>{const v=e.target.value.trim().toUpperCase();const x=ALL().find(x=>x.id.toUpperCase()===v)||ALL().find(x=>x.id.toUpperCase().includes(v));if(x){active=x.id;map.setView([x.lat,x.lon],18);go('log');refresh()}};
 ['#fBH','#fCPT','#fUP'].forEach(s=>$(s).onchange=drawMarks);
 
 const fitAll=()=>map.fitBounds(L.latLngBounds(BOUND),{padding:[10,10]});
@@ -653,7 +658,7 @@ function nearest(lat,lon,rad){return ALL().map(inv=>({inv,d:hav(lat,lon,inv.lat,
 function setProj(lat,lon){proj.lat=+lat.toFixed(6);proj.lon=+lon.toFixed(6);const[x,y]=fromLL($('#pSys').value,proj.lat,proj.lon);$('#pLat').value=x;$('#pLon').value=y;refresh()}
 function drawNear(){const rs=nearest(proj.lat,proj.lon,+$('#pRad').value||5);
  $('#near').innerHTML=rs.length?rs.slice(0,15).map((r,i)=>{const s=summary(r.inv);return`<li><span class="mk ${r.inv.type==='CPT'?'cpt':''}" style="display:inline-block"></span><div><a href="#log" data-id="${esc(r.inv.id)}"><b>${esc(r.inv.id)}</b></a> · ${esc(r.inv.project)}<br><span class="note">Kedalaman ${f(r.inv.depth)} m · tanah lunak ${f(s.soft)} m · N≥30 pada ${s.hard!=null?f(s.hard)+' m':'–'}</span></div><span class="d">${f(r.d,2)} km ${brg(proj.lat,proj.lon,r.inv.lat,r.inv.lon)}</span></li>`}).join(''):'<li>Tidak ada data SI dalam radius ini. Perbesar radius. Data di luar radius tetap memerlukan penyelidikan tanah baru.</li>';
- $('#near').querySelectorAll('[data-id]').forEach(a=>a.onclick=e=>{e.preventDefault();active=a.dataset.id;const x=byId(active);map.setView([x.lat,x.lon],15);go('log');refresh()})}
+ $('#near').querySelectorAll('[data-id]').forEach(a=>a.onclick=e=>{e.preventDefault();active=a.dataset.id;const x=byId(active);map.setView([x.lat,x.lon],18);go('log');refresh()})}
 $('#go').onclick=()=>{proj.name=$('#pName').value;const ll=toLL($('#pSys').value,$('#pLat').value,$('#pLon').value);if(!ll||ll[0]<-11||ll[0]>7||ll[1]<94||ll[1]>142){alertMsg('#near','Koordinat tidak valid atau di luar Indonesia. Cek sistem koordinat yang dipilih.');return}setProj(ll[0],ll[1]);map.setView([proj.lat,proj.lon],13)};
 $('#pRad').onchange=refresh;$('#pName').onchange=()=>{proj.name=$('#pName').value};
 $('#toSel').onclick=()=>{sel=nearest(proj.lat,proj.lon,50).slice(0,4).map(r=>r.inv.id);store.set('gis-sel',sel);go('penampang');refresh()};
@@ -1043,7 +1048,7 @@ function drawDb(){const out=$('#dbOut');if(!out)return;const all=ALL(),rs=uiDbRo
  out.querySelectorAll('th.sort').forEach(th=>{const go2=()=>{const k=th.dataset.s;if(uiDb.sort===k)uiDb.dir*=-1;else{uiDb.sort=k;uiDb.dir=1}drawDb()};th.onclick=go2;th.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go2()}}});
  out.querySelectorAll('[data-ck]').forEach(c=>{c.onclick=e=>e.stopPropagation();c.onchange=()=>{c.checked?uiDb.chk.add(c.dataset.ck):uiDb.chk.delete(c.dataset.ck);drawDb()}});
  const a=$('#dbAll');if(a)a.onchange=()=>{rs.forEach(r=>a.checked?uiDb.chk.add(r.inv.id):uiDb.chk.delete(r.inv.id));drawDb()};
- out.querySelectorAll('[data-row]').forEach(tr=>tr.onclick=()=>{const x=byId(tr.dataset.row);if(!x)return;active=x.id;map.setView([x.lat,x.lon],15);go('log');refresh()})}
+ out.querySelectorAll('[data-row]').forEach(tr=>tr.onclick=()=>{const x=byId(tr.dataset.row);if(!x)return;active=x.id;map.setView([x.lat,x.lon],18);go('log');refresh()})}
 UI.dbInit=function(){$('#dbQ').addEventListener('input',e=>{uiDb.q=e.target.value;drawDb()});
  const g=$('#dbT');g.querySelectorAll('button').forEach(b=>b.onclick=()=>{g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x===b));uiDb.t=b.dataset.v;UI.seg(g);drawDb()});
  g.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight'].includes(e.key))return;const bs=[...g.querySelectorAll('button')],i=bs.findIndex(x=>x.getAttribute('aria-checked')==='true'),n=bs[(i+(e.key==='ArrowRight'?1:bs.length-1))%bs.length];n.click();n.focus()});
@@ -1064,7 +1069,7 @@ UI.cmdItems=function(){const T=[['log','Log titik','layers'],['db','Database','d
   {g:'Data',l:'Impor database (.json)',ic:'upload',k:'import restore json',run:()=>$('#uImp').click()},
   {g:'Data',l:'Unduh laporan (.html)',ic:'file',k:'report export print pdf',run:()=>$('#rHtml').click()},
   {g:'Data',l:'Unduh data SI (.csv)',ic:'download',k:'csv excel export',run:()=>$('#rCsv').click()});
- ALL().forEach(x=>it.push({g:'Titik SI',l:x.id,ic:x.type==='CPT'?'target':'layers',d:`${x.project} · ${x.type} · ${f(x.depth)} m`,k:x.project+' '+x.type,run:()=>{active=x.id;UI.full(false);map.setView([x.lat,x.lon],15);go('log');refresh()}}));
+ ALL().forEach(x=>it.push({g:'Titik SI',l:x.id,ic:x.type==='CPT'?'target':'layers',d:`${x.project} · ${x.type} · ${f(x.depth)} m`,k:x.project+' '+x.type,run:()=>{active=x.id;UI.full(false);map.setView([x.lat,x.lon],18);go('log');refresh()}}));
  return it};
 UI.cmd={items:[],shown:[],i:0,prev:null};
 UI.cmdFilter=function(){const q=$('#cmdQ').value.trim().toLowerCase(),ws=q.split(/\s+/).filter(Boolean),C=UI.cmd;
