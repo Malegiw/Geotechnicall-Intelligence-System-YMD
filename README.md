@@ -5,7 +5,8 @@ Web app database geoteknik terintegrasi: peta GIS, log borehole/SPT/CPT, penampa
 Aplikasi ini **satu file statis** (`index.html`). Tidak ada server, tidak perlu build, dan tidak perlu API key.
 
 ## Fitur versi hosted
-- **Basemap:** citra satelit Esri World Imagery (default), OpenStreetMap, Esri Topo, atau tanpa basemap. Pindah lewat tombol layer di kanan atas peta. Overlay tambahan: grid koordinat, kota (perkiraan), skala.
+- **Basemap:** citra satelit Esri World Imagery (default), Esri Clarity (citra lebih detail), OpenStreetMap, Esri Topo, atau tanpa basemap. Pindah lewat tombol layer di kanan atas peta. Overlay tambahan: grid koordinat, kota (perkiraan), skala.
+- **Zoom detail:** peta bisa di-zoom sampai level 21 (skala ~5 m). Di atas resolusi asli citra (level 17-18 di area pedesaan Riau), tile diperbesar dari level terakhir yang tersedia, jadi gambar tetap tampil walau agak buram.
 - **Penyimpanan:** data tersimpan di browser masing-masing pengguna (IndexedDB, dengan cadangan localStorage). Data **tidak** otomatis terbagi antar pengguna atau antar komputer.
 - **Berbagi / backup data:** tab Laporan → *Ekspor database (.json)*. Rekan Anda cukup *Impor database (.json)*. Tombolnya ada di tab Upload SI dan tab Laporan.
 - **Upload PDF:** teks dibaca di browser memakai pdf.js, lalu diurai dengan parser aturan (regex). Koordinat desimal, DMS dan UTM 47N/48N dikenali, dan sondir kg/cm² dikonversi ke MPa/kPa. Hasilnya selalu ditinjau dulu sebelum disimpan.

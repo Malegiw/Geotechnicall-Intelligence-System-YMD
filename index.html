@@ -558,10 +558,11 @@ let tab='log',picking=false;
 const pal=['#1240e0','#e2581f','#0f9d76','#a63bd6','#c99a00','#d6336c','#00838f','#6d4c41'];
 
 /* ---------- map ---------- */
-const map=L.map('map',{zoomControl:true,attributionControl:true}).setView([1.25,101.15],9);
-const BASE={'OpenStreetMap':L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}),
- 'Citra satelit (Esri)':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles &copy; Esri, Maxar, Earthstar Geographics'}),
- 'Topografi (Esri)':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles &copy; Esri'}),
+const map=L.map('map',{zoomControl:true,attributionControl:true,maxZoom:21}).setView([1.25,101.15],9);
+const BASE={'OpenStreetMap':L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:21,maxNativeZoom:19,attribution:'&copy; OpenStreetMap contributors'}),
+ 'Citra satelit (Esri)':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:21,maxNativeZoom:17,attribution:'Tiles &copy; Esri, Maxar, Earthstar Geographics'}),
+ 'Citra satelit detail (Esri Clarity)':L.tileLayer('https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:21,maxNativeZoom:18,attribution:'Tiles &copy; Esri, Maxar, Earthstar Geographics'}),
+ 'Topografi (Esri)':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:21,maxNativeZoom:17,attribution:'Tiles &copy; Esri'}),
  'Tanpa basemap':L.layerGroup()};
 BASE['Citra satelit (Esri)'].addTo(map);
 const grid=L.layerGroup(),towns=L.layerGroup();
