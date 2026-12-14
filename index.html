@@ -454,6 +454,17 @@ ul.reasons li{margin:3px 0}
         </div>
         <div class="log" id="ulog" hidden></div>
         <div class="row" id="xbtn" hidden style="margin-top:10px"><button id="xRule">Ekstraksi otomatis (aturan)</button><button id="xMd" hidden>Unduh Markdown (.md)</button></div>
+        <div id="xmore" hidden>
+          <div class="section" style="padding:12px 14px"><div class="row" style="align-items:flex-end"><label>OCR halaman (nomor, mis. 31-35)<input id="xOcrP" placeholder="31-35" style="max-width:170px;display:block"></label><button id="xOcr">OCR halaman gambar</button><span class="note" id="xOcrMsg"></span></div>
+          <p class="note" style="margin:8px 0 0">Untuk borelog atau tabel SPT hasil scan. OCR berjalan di browser Anda (tesseract.js), tanpa API key; file tidak dikirim ke mana pun. Sekitar 10 sampai 30 detik per halaman. Hasil OCR bisa salah baca angka, jadi periksa sebelum disimpan.</p></div>
+          <details class="section" id="xRaw" style="padding:12px 14px"><summary style="cursor:pointer;font-weight:500">Teks hasil baca PDF (salin baris tabel dari sini)</summary>
+            <div class="row" style="margin:8px 0"><label>Halaman<select id="xRawP" style="display:block"></select></label><label class="chk" style="align-self:flex-end"><input type="checkbox" id="xRawNum"> Hanya baris yang berisi angka</label></div>
+            <textarea id="xRawT" readonly style="width:100%;min-height:260px;font:12px/1.45 var(--font-mono)"></textarea></details>
+          <details class="section" id="xPasteBox" style="padding:12px 14px"><summary style="cursor:pointer;font-weight:500">Tempel baris tabel untuk diurai (SPT / lapisan / sondir)</summary>
+            <p class="note">Tempel baris dari teks di atas, dari Excel, atau ketik sendiri, satu baris per data. SPT: <code>1.50 - 1.95  3 4 5  9</code> (kedalaman, 3 pukulan per 15 cm, N) atau cukup <code>1.5  9</code>. Lapisan: <code>0.00 - 2.50 Lempung lunak abu-abu</code>. Sondir: <code>0.20 12 18</code>. Koma desimal (1,50) juga bisa.</p>
+            <textarea id="xPaste" style="width:100%;min-height:140px;font:12px/1.45 var(--font-mono)" placeholder="1.50 - 1.95  2 3 4  7&#10;3.00 - 3.45  3 5 6  11&#10;0.00 - 2.50 Lempung lunak abu-abu"></textarea>
+            <div class="row" style="margin-top:8px"><label>Jenis baris<select id="xPasteT" style="display:block"><option value="auto">Otomatis</option><option value="spt">SPT</option><option value="lay">Lapisan</option><option value="cpt">Sondir (kg/cm²: kedalaman, qc, qc+fs)</option><option value="cptm">CPT (kedalaman, qc MPa, fs kPa)</option></select></label><button id="xPasteGo" style="align-self:flex-end">Urai dan tambahkan ke form</button><span class="note" id="xPasteMsg" style="align-self:flex-end"></span></div></details>
+        </div>
         <h3>Tinjau data sebelum disimpan</h3>
         <p class="note">Bisa juga diisi manual atau tempel dari Excel. Format per baris: lapisan <code>atas,bawah,kode,deskripsi</code> · SPT <code>kedalaman,N</code> · CPT <code>kedalaman,qc MPa,fs kPa</code>. Kode lapisan: FILL, PT, CLs, CL, ML, SM, SP, CS.</p>
         <div class="grid">
@@ -838,8 +849,8 @@ async function readPdf(file){
  try{pdfD=await pdfToDoc(await file.arrayBuffer());pdfD.name=file.name;pdfDoc=pdfD.doc;pdfText=pdfD.text;const nImg=pdfD.pages.filter(p=>p.isImg).length;
   ulog(`${pdfDoc.numPages} halaman · teks ${pdfText.length.toLocaleString('id')} karakter · ${nImg} halaman gambar`);
   $('#uProj').value=file.name.replace(/\.pdf$/i,'');$('#xbtn').hidden=false;$('#xMd').hidden=false;
-  if(pdfD.pages.every(p=>p.chars<200)){ulog('Hampir tidak ada teks: kemungkinan PDF hasil scan. Proses di versi artifact (Claude) atau isi manual.');}
-  else ruleExtract()}catch(e){ulog('Gagal membaca PDF: '+e.message)}}
+  if(pdfD.pages.every(p=>p.chars<200)){ulog('Hampir tidak ada teks: kemungkinan PDF hasil scan. Jalankan "OCR halaman gambar" di bawah (gratis, di browser), atau isi manual.');showRaw()}
+  else ruleExtract()}catch(e){ulog('Gagal membaca PDF: '+e.message+(/Invalid PDF|XRef|structure/i.test(e.message)?'. File kemungkinan rusak atau terpotong (unduhan belum selesai). Unduh ulang file aslinya, atau buka lalu simpan ulang (Print > Save as PDF).':''))}}
 $('#file').onchange=e=>{onFiles(e.target.files);e.target.value=''};
 const dz=$('#drop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('hov')};dz.ondragleave=()=>dz.classList.remove('hov');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('hov');onFiles([...e.dataTransfer.files].filter(f=>/\.(pdf|zip)$/i.test(f.name)))};
 /* ---------- koordinat: normalisasi & pelengkap ---------- */
@@ -863,16 +874,16 @@ let BQ=[];const AIPROMPT='';
 const AIc=()=>(typeof sample!=='undefined'&&sample)?sample:null;
 async function pdfToText(buf){const d=await pdfToDoc(buf);return d}
 async function pdfToDoc(buf){const lib=await pdfjs();const doc=await lib.getDocument({data:buf}).promise;const plain=[],md=[],pages=[];const OPS=lib.OPS,IMG=new Set([OPS.paintImageXObject,OPS.paintInlineImageXObject,OPS.paintImageXObjectRepeat,OPS.paintJpegXObject].filter(x=>x!=null));
- for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p),tc=await pg.getTextContent(),rows={};let nImg=0;try{const ol=await pg.getOperatorList();ol.fnArray.forEach(f=>{if(IMG.has(f))nImg++})}catch(e){}
-  tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const y=Math.round(it.transform[5]/3);(rows[y]=rows[y]||[]).push(it)});
+ for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p),tc=await pg.getTextContent(),rows={},PH=pg.getViewport({scale:1}).height,items=[];let nImg=0;try{const ol=await pg.getOperatorList();ol.fnArray.forEach(f=>{if(IMG.has(f))nImg++})}catch(e){}
+  tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const hh=Math.abs(it.transform[3])||it.height||8;items.push({s:it.str,x:it.transform[4],y:PH-it.transform[5]-hh,w:it.width||it.str.length*hh*.5,h:hh});const y=Math.round(it.transform[5]/3);(rows[y]=rows[y]||[]).push(it)});
   const pl=[],pm=[];Object.keys(rows).sort((a,b)=>b-a).forEach(k=>{const its=rows[k].sort((a,b)=>a.transform[4]-b.transform[4]);pl.push(its.map(i=>i.str).join(' ').replace(/\s+/g,' ').trim());
    const cells=[];let last=null;its.forEach(i=>{const x=i.transform[4],fs=Math.abs(i.transform[0])||8;if(last&&x-last.end<fs*1.2)last.t+=(x-last.end>fs*.15?' ':'')+i.str;else{last={t:i.str,end:0};cells.push(last)}last.end=x+(i.width||i.str.length*fs*.5)});
    const cs=cells.map(c=>c.t.replace(/\s+/g,' ').trim()).filter(Boolean);pm.push(cs.length>=3?'| '+cs.join(' | ')+' |':cs.join(' '))});
   const txt=pl.join('\n'),chars=txt.replace(/\s/g,'').length,isImg=nImg>0&&chars<200;
-  pages.push({n:p,chars,nImg,isImg,md:pm.join('\n')});
+  pages.push({n:p,chars,nImg,isImg,maybeScan:nImg>0&&chars<900,md:pm.join('\n'),items});
   plain.push(...pl,`--- halaman ${p} ---`);
   md.push(`\n## Halaman ${p}${isImg?' (halaman gambar: dibaca dari gambar terlampir)':''}\n`+pm.join('\n'))}
- return{doc,text:plain.filter(Boolean).join('\n'),md:md.join('\n'),pages}}
+ return rebuildDoc({doc,text:plain.filter(Boolean).join('\n'),md:md.join('\n'),pages})}
 async function pageImgs(doc,n){const out=[];for(let p=1;p<=Math.min(doc.numPages,n);p++){const pg=await doc.getPage(p),vp=pg.getViewport({scale:1.6}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out.push(await new Promise(ok=>c.toBlob(ok,'image/jpeg',.8)))}return out}
 async function expandFiles(files){const out=[];for(const f of files){if(/\.pdf$/i.test(f.name))out.push({name:f.name,get:()=>f.arrayBuffer()});
  else if(/\.zip$/i.test(f.name)){if(!window.JSZip){ulog('Memuat pembaca ZIP…');await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js')}
@@ -891,7 +902,7 @@ async function runBatch(){stopB=false;const useAI=!!AIc()&&useAIpref;
    if(useAI){const ai=AIc();let tries=0;for(;;){try{const out=scanned?await ai.json(AIPROMPT+'(see attached page images)',{images:await pageImgs(doc,6),modelTier:'complex'}):await ai.json(AIPROMPT+text.slice(0,120000),{modelTier:'complex'});tests=(out&&out.tests)||[];break}catch(e){if(e&&e.code==='rate_limited'&&tries++<2){q.msg='menunggu batas pemakaian…';drawBatch();await new Promise(r=>setTimeout(r,20000));continue}throw e}}
     tests.forEach(t=>{if((t.lat==null||t.lon==null)&&t.utm&&t.utm.e){const[a,b]=utm2ll(+t.utm.e,+t.utm.n,+t.utm.zone||47,false);t.lat=+a.toFixed(6);t.lon=+b.toFixed(6)}})}
    else if(scanned){q.st='scan';q.msg='PDF hasil scan, perlu OCR'+(AIc()?' (aktifkan Claude)':'')+' atau isi manual';drawBatch();continue}
-   else tests=ruleParseAll(text,q.name.split(' › ').pop()).map(t=>{fixCoord(t);if(t.lat==null&&t.coord_raw)t.note='tertulis: '+t.coord_raw;return t});
+   else tests=ruleParseAll(text,q.name.split(' › ').pop(),D.pages).map(t=>{fixCoord(t);if(t.lat==null&&t.coord_raw)t.note='tertulis: '+t.coord_raw;return t});
    const proj=q.name.split(' › ').pop().replace(/\.pdf$/i,'');
    q.res=tests.map((t,i)=>({...t,project:t.project||proj,id:(t.id||proj.slice(0,20)+(tests.length>1?'-'+(i+1):'')).replace(/[^\w.-]/g,'-'),ok:true,file:q.name}));
    q.st=q.res.length?'selesai':'kosong';q.msg=q.res.length?`${q.res.length} titik`:'tidak ada titik terbaca'}
@@ -945,10 +956,11 @@ function kw(t){t=String(t||'').toLowerCase();const K=[['PT',/gambut|\bpeat|organ
  if(best==='SAND')return/sangat padat|very dense|\bdense\b|\bpadat\b/.test(t)&&!/lepas|loose|kepadatan sedang|medium/.test(t)?'SP':'SM';
  if(best==='CLAY'||best==='ML'){if(/sangat lunak|very soft|\blunak\b|\bsoft\b|kekakuan rendah|konsistensi rendah/.test(t))return'CLs';if(/sangat keras|\bhard\b|keras sekali/.test(t))return'CS';return best==='ML'?'ML':'CL'}
  return best}
-const normTestId=s=>String(s||'').toUpperCase().replace(/\s+/g,'').replace(/^(BH|DB|BOR|S|CPT|CPTU|SONDIR)[-–]?/,'$1-').replace(/-(\d)(?!\d)/,'-0$1');
+const normTestId=s=>String(s||'').toUpperCase().replace(/\s+/g,'').replace(/^(BH|DB|BOR|S|CPT|CPTU|SONDIR)[-–]?/,'$1-').replace(/-(\d)(?![\dA-Z])/,'-0$1');
 function coordFrom(T,r){
  const raw=T.match(/(?:koordinat|coordinate|coordinat)\w*\s*:?\s*([^\n]{4,70})/i);if(raw)r.coord_raw=raw[1].replace(/\s+/g,' ').trim();
- let m=T.match(/(-?[0-3][.,]\d{3,})\s*°?\s*[NnLlUu]?[A-Za-z ]{0,6}[,;\s]+\s*(10[0-3][.,]\d{3,})/);
+ const ul=utmLoose(T);if(ul){r.lat=ul.lat;r.lon=ul.lon;r.coord_system=ul.sys;r.coord_raw=r.coord_raw||ul.raw;return r}
+ let m=T.match(/(?:koordinat|coordinat|lintang|latitude|\blat\b|LU|°)[^\n]{0,40}?(-?[0-3][.,]\d{4,})\s*°?\s*[NnLlUuSs]?[A-Za-z ]{0,6}[,;\s/]+\s*(?:[A-Za-z ]{0,12}[:=]?\s*)?(10[0-3][.,]\d{4,})/i);
  if(m){r.lat=num(m[1]);r.lon=num(m[2]);return r}
  const dms=[...T.matchAll(/(\d{1,3})\s*°\s*(\d{1,2})\s*['′]\s*(\d{1,2}(?:[.,]\d+)?)\s*(?:"|″|'')?\s*(LU|LS|BT|BB|[NSEWUT])/g)];
  const la=dms.find(d=>/^(N|S|LU|LS|U)$/.test(d[4])),lo=dms.find(d=>/^(E|W|BT|BB|T)$/.test(d[4]));
@@ -957,8 +969,105 @@ function coordFrom(T,r){
  if(u){const z=/zon[ae]\s*48|48\s*[NM]\b/i.test(T)?48:47,[a,b]=utm2ll(num(u[1]),num(u[2]),z,false);if(a>-2&&a<4&&b>98&&b<105){r.lat=+a.toFixed(6);r.lon=+b.toFixed(6);r.coord_system='UTM '+z+'N'}}
  return r}
 function gwlFrom(T){const m=T.match(/FINAL\s*GWL\s*:?\s*(\d{1,2}[.,]\d{1,2})/i)||T.match(/GWL\s*\(m\)\s*:\s*(\d{1,2}[.,]\d{1,2})/i)||T.match(/(muka air tanah|m\.a\.t\.|ground\s*water\s*level|water\s*table)\s*[:=]\s*(\d{1,2}[.,]\d{1,2})/i);return m?num(m[m.length-1]):null}
+/* ---------- parser tabel SPT & borelog (posisi teks, juga untuk hasil OCR) ---------- */
+const normDec=s=>String(s).replace(/(^|[^\d.])(\d{1,7}),(\d{1,4})(?![\d,])/g,'$1$2.$3').replace(/[–—−]/g,'-').replace(/\bs\s*\/\s*d\b|\bsampai\b|\bhingga\b/gi,' - ');
+function pgRows(items){const its=(items||[]).filter(i=>i.s&&i.s.trim()).slice().sort((a,b)=>a.y-b.y||a.x-b.x),rows=[];
+ its.forEach(i=>{let r=null;for(let k=rows.length-1;k>=0&&k>=rows.length-4;k--){const q=rows[k];if(Math.abs(q.y-i.y)<=Math.max(2,Math.min(q.h,i.h||8)*.5)){r=q;break}}
+  if(r){r.it.push(i);r.h=Math.max(r.h,i.h||8)}else rows.push({y:i.y,h:i.h||8,it:[i]})});
+ rows.forEach(r=>{r.it.sort((a,b)=>a.x-b.x);r.t=r.it.map(i=>i.s.trim()).join(' ').replace(/\s+/g,' ')});return rows}
+// satu baris tabel SPT -> {d,n,s}; s=3 pasti (N = pukulan 2 + 3), 2 mungkin (3 pukulan), 1 lemah (angka N saja)
+function sptRow(t,dz){t=normDec(t).replace(/>\s*(\d+)/g,'$1R ').replace(/(\d+)\s*\/\s*(\d{1,2})\s*cm/gi,(m,a,b)=>+b<15?a+'R ':a+' ').replace(/(\d+)\s*\/\s*(?:15|30)\b/g,'$1 ').replace(/(\d)\s*(?:m|cm)\b/gi,'$1 ');
+ const tk=(t.match(/\d+(?:\.\d+)?R?/g)||[]);let i=tk.findIndex(x=>x.includes('.')),d;
+ if(i>=0){d=+tk[i];if(i+1<tk.length&&tk[i+1].includes('.')&&+tk[i+1]>d&&+tk[i+1]-d<=.6)i++;i++}else if(dz!=null){d=dz;i=0}else return null;
+ if(!(d>0&&d<=100))return null;const ints=[];for(;i<tk.length&&ints.length<5;i++){if(tk[i].includes('.'))break;const v=parseInt(tk[i]);if(v>100)break;ints.push({v,r:/R$/.test(tk[i])})}
+ if(!ints.length)return null;const v=ints.map(x=>x.v),R=ints.some(x=>x.r);
+ if(/(^|\D)(0\s+)?10\s+20\s+30(\s+40)?(\D|$)/.test(t))return null;
+ if(v.length>=4&&v[1]-v[0]>=5&&v[1]-v[0]===v[2]-v[1]&&v[2]-v[1]===v[3]-v[2])return null; // skala grafik 0 10 20 30
+ if(v.length>=4&&(v[3]===v[1]+v[2]||R&&v[3]>=50))return{d,n:Math.min(v[3],100),s:3};
+ if(v.length>=4&&v[0]===v[2]+v[3])return{d,n:v[0],s:3};
+ if(v.length>=3&&v.slice(0,3).every(x=>x<=60))return{d,n:Math.min(v[1]+v[2],100),s:2};
+ return{d,n:Math.min(v[0],100),s:1}}
+function pickSpt(c,minS){const a=c.filter(x=>x.s>=(minS||2)&&x.d>0);if(!a.length)return[];if(!minS&&a.filter(x=>x.s===3).length<2&&a.length<3)return[];
+ // urutan kedalaman naik terpanjang (tabel ringkasan + borelog bisa sama-sama ada)
+ const runs=[];let o=[];for(const p of a){const q={d:+p.d.toFixed(2),n:p.n};if(!o.length||q.d>o.at(-1).d)o.push(q);else if(Math.abs(q.d-o.at(-1).d)<.01)continue;else{runs.push(o);o=[q]}}runs.push(o);
+ return runs.reduce((b,r)=>r.length>b.length?r:b,[])}
+// sumbu kedalaman borelog: kolom angka yang naik linier ke bawah
+function axisOf(items){const all=[],nums=items.map(i=>({i,t:i.s.trim().length<=6?normDec(i.s.trim()).replace(/^[^\d]+|[^\d]+$/g,''):''})).filter(o=>/^\d{1,3}(\.\d{1,2})?$/.test(o.t)).map(o=>({i:o.i,v:+o.t,xl:o.i.x,xr:o.i.x+(o.i.w||0),y:o.i.y+(o.i.h||8)/2}));let best=null;
+ ['xl','xr'].forEach(k=>{const g={};nums.forEach(n=>{const b=Math.round(n[k]/5);(g[b]=g[b]||[]).push(n);(g[b+1]=g[b+1]||[]).push(n)});
+  Object.values(g).forEach(a0=>{if(a0.length<5)return;const a=a0.slice().sort((p,q)=>p.y-q.y).filter((p,j,s)=>!j||p.y-s[j-1].y>2);if(a.length<5)return;
+   const fit=a=>{const n=a.length,my=a.reduce((s,p)=>s+p.y,0)/n,mv=a.reduce((s,p)=>s+p.v,0)/n;let sxy=0,sxx=0;a.forEach(p=>{sxy+=(p.y-my)*(p.v-mv);sxx+=(p.y-my)**2});const sl=sxy/sxx;return{sl,b0:mv-sl*my}};
+   // RANSAC: tahan terhadap angka salah baca OCR di kolom kedalaman
+   let bestIn=null;for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){const p=a[i],q=a[j];if(q.y-p.y<5||q.v===p.v)continue;const sl=(q.v-p.v)/(q.y-p.y);if(!(sl>0))continue;const b0=p.v-sl*p.y,tol=Math.max(.08,sl*3);
+    const inl=a.filter(r=>Math.abs(r.v-(sl*r.y+b0))<=tol);if(!bestIn||inl.length>bestIn.length)bestIn=inl}
+   if(!bestIn||bestIn.length<5||bestIn.length<a.length*.4)return;a.length=0;a.push(...bestIn);let F=fit(a);
+   const n=a.length,sl=F.sl,b0=F.b0;if(!(sl>0)||n<5)return;if(a.filter(p=>items.some(i=>i!==p.i&&Math.abs(i.y+(i.h||8)/2-p.y)<3&&/\d[.,]\d/.test(i.s))).length>a.length/2)return;const res=Math.max(...a.map(p=>Math.abs(p.v-(sl*p.y+b0)))),rng=a.at(-1).v-a[0].v;if(rng<3||res>Math.max(.08,rng*.01))return;
+   const cand={n,f:y=>sl*y+b0,x:Math.min(...a.map(p=>p.xr)),set:null,max:a.at(-1).v,y0:a[0].y,y1:a.at(-1).y,pts:a.slice()};all.push(cand);if(!best||n>best.n)best=cand})});
+ if(best)best.set=new Set(all.filter(c=>c.pts.filter(p=>Math.abs(p.v-best.f(p.y))<=.15).length>=c.pts.length*.8).flatMap(c=>c.pts.map(p=>p.i)));return best}
+function posParse(pages){const cand=[],blocks=[],hits=[];
+ (pages||[]).forEach(P=>{const items=P.items||[];if(items.length<10)return;let ax=axisOf(items);if(ax&&P.ocr&&ax.n<6)ax=null;const rows=pgRows(items);let nHit=0;
+  const nh=items.find(i=>/^N[-\s]?(SPT|value)$|^N$|^nilai\s*N$|^N\s*\(|^N\s*SPT/i.test(i.s.trim()));
+  rows.forEach(r=>{const its=ax?r.it.filter(i=>!ax.set.has(i)):r.it;if(!its.length)return;const t=its.map(i=>i.s).join(' ');
+   const dz=ax&&r.y>=ax.y0-30&&r.y<=ax.y1+30?Math.round(ax.f(r.y+r.h/2)*2)/2:null;let q=sptRow(t,null);
+   if((!q||q.s<2)&&dz!=null&&dz>=.5){const q2=sptRow(t.replace(/\d+\.\d+/g,' '),dz);if(q2&&q2.s>=2)q=q2}
+   if((!q||q.s<2)&&nh&&r.y>nh.y+2){const c=its.find(i=>i.x+(i.w||0)>=nh.x-10&&i.x<=nh.x+(nh.w||8)+10&&/^\d{1,3}$|^>\s*50$|^50\s*\/\s*\d+/.test(i.s.trim()));
+    if(c){const ex=t.match(/\b\d{1,2}\.\d{1,2}\b/),d=ex?+ex[0]:dz;if(d!=null&&d>=.5)q={d,n:Math.min(parseInt(c.s.replace(/\D+/g,' ')),100),s:2}}}
+   if(q&&P.ocr&&(q.s<3||q.n>60))q=null; // hasil OCR: hanya baris yang konsisten (N = pukulan 2 + 3)
+   if(q&&q.s>=2){q.p=P.n;cand.push(q);nHit++}});
+  if(nHit)hits.push(P.n);
+  if(ax){const soil=items.filter(i=>!ax.set.has(i)&&i.x>ax.x&&/[a-z]{4,}/i.test(i.s)&&kw(i.s)&&kw(i.s)!=='UN');if(soil.length>=2){
+   const bk={};soil.forEach(i=>{const k=Math.round(i.x/12);bk[k]=(bk[k]||0)+1});const kx=+Object.entries(bk).sort((a,c)=>c[1]-a[1])[0][0]*12;
+   const inCol=soil.filter(i=>Math.abs(i.x-kx)<=14),lh=Math.max(6,median(inCol.map(i=>i.h||8)));
+   const lines=rows.map(r=>{const j=r.it.findIndex(i=>Math.abs(i.x-kx)<=14&&!ax.set.has(i));if(j<0)return{y:r.y,t:''};const o=[r.it[j]];for(let k=j+1;k<r.it.length;k++){const pv=o.at(-1),nx=r.it[k];if(nx.x-(pv.x+(pv.w||0))>Math.max(12,2.5*(pv.h||8))||/^\d+$/.test(nx.s.trim()))break;o.push(nx)}return{y:r.y,t:o.map(i=>i.s).join(' ').trim()}}).filter(l=>l.t);
+   let cur=null;lines.forEach(l=>{if(cur&&l.y-cur.y1<=lh*1.9){cur.t+=' '+l.t;cur.y1=l.y}else{cur={y0:l.y,y1:l.y,t:l.t,p:P.n};blocks.push(cur)}});
+   blocks.filter(b=>b.p===P.n&&b.d==null).forEach(b=>{b.d=Math.max(0,Math.round(ax.f(b.y0-lh*.3)*10)/10);b.max=ax.max})}}});
+ const spt=pickSpt(cand.sort((a,b)=>a.p-b.p));
+ const bl=blocks.filter(b=>b.d!=null&&kw(b.t)&&kw(b.t)!=='UN'),lay=[];bl.forEach(b=>{const code=kw(b.t),prev=lay.at(-1);if(prev&&(b.d<=prev.top||prev.code===code&&b.d-prev.top<.3))return;if(prev&&prev.code===code){prev.desc+=' '+b.t;return}if(prev)prev.bot=b.d;lay.push({top:lay.length?b.d:Math.min(b.d,0)||0,bot:null,code,desc:b.t,max:b.max})});
+ return{spt,lay,hits}}
+const median=a=>{const s=a.slice().sort((x,y)=>x-y);return s.length?s[s.length>>1]:0};
+function endDepth(T){const m=normDec(T).match(/(kedalaman\s*(akhir|bor|total|pemboran)|end\s*of\s*(bor(e|ing)?|hole)|final\s*depth|total\s*depth|\bEOB\b|\bEOH\b)\D{0,20}(\d{1,3}\.\d{1,2})/i);return m?+m[6]:null}
+// baris tempel (dari teks PDF / Excel) -> spt, lapisan, cpt
+function parsePasted(txt,mode,kgcm){const out={spt:[],layers:[],cpt:[]},sc=[];
+ txt.split('\n').forEach(l0=>{const l=normDec(l0.replace(/\t|;|\|/g,' ').replace(/,\s+/g,' ')).trim();if(!l)return;
+  const lr=l.match(/^\s*(?:\d{1,2}\s+)?(\d{1,3}(?:\.\d{1,2})?)\s*m?\s*-\s*(\d{1,3}(?:\.\d{1,2})?)\s*m?\s*:?\s*(.*[A-Za-z]{3,}.*)$/);
+  if(lr&&+lr[2]>+lr[1]&&mode!=='spt'&&mode!=='cpt'){const desc=lr[3].trim(),code=kw(desc);if(code){out.layers.push({top:+lr[1],bot:+lr[2],code,desc:desc.slice(0,120)});return}}
+  const le=l.match(/^(.*[A-Za-z]{4,}.*?)\s+(\d{1,3}(?:\.\d{1,2})?)\s*m?\s*-\s*(\d{1,3}(?:\.\d{1,2})?)\s*m?\s*$/);
+  if(le&&+le[3]>+le[2]&&mode!=='spt'&&mode!=='cpt'){const code=kw(le[1]);if(code){out.layers.push({top:+le[2],bot:+le[3],code,desc:le[1].trim().slice(0,120)});return}}
+  if(mode==='lay')return;const tk=l.match(/\d+(?:\.\d+)?/g)||[];
+  if(mode==='cpt'||mode==='auto'&&tk.length===3&&tk[0].includes('.')&&!/[A-Za-z]{3,}/.test(l)){if(tk.length>=3){const d=+tk[0],a=+tk[1],b=+tk[2];if(d>0&&d<80){out.cpt.push(kgcm?{d,qc:+(a*.0980665).toFixed(3),fs:+(Math.max(0,(b-a)*.1)*98.0665).toFixed(1)}:{d,qc:a,fs:b});return}}if(mode==='cpt')return}
+  const q=sptRow(l,null);if(q&&(q.s>=2||mode==='spt'||tk.length===2))sc.push({...q,s:3})});
+ out.spt=sc.sort((a,b)=>a.d-b.d).filter((p,i,s)=>!i||p.d>s[i-1].d).map(p=>({d:p.d,n:p.n}));return out}
+/* ---------- OCR halaman gambar (tesseract.js, di browser) ---------- */
+function pageRange(s,max){const o=new Set();String(s||'').split(/[,\s]+/).forEach(p=>{const m=p.match(/^(\d+)(?:-(\d+))?$/);if(m){for(let i=+m[1];i<=+(m[2]||m[1]);i++)if(i>=1&&i<=max)o.add(i)}});return[...o].sort((a,b)=>a-b)}
+function rebuildDoc(D){const plain=[],md=[];D.pages.forEach(P=>{const rows=pgRows(P.items);P.lines=rows.map(r=>r.t);plain.push(...P.lines,`--- halaman ${P.n} ---`);
+  md.push(`\n## Halaman ${P.n}${P.ocr?' (hasil OCR, periksa angka)':P.isImg?' (halaman gambar, belum di-OCR)':''}\n`+(P.ocr?P.lines.join('\n'):P.md))});D.text=plain.filter(Boolean).join('\n');D.md=md.join('\n');return D}
+// hapus garis tabel panjang (vertikal/horizontal) supaya angka di sel terbaca OCR
+function cleanScan(c){const g=c.getContext('2d'),W=c.width,H=c.height,id=g.getImageData(0,0,W,H),d=id.data,b=new Uint8Array(W*H),m=new Uint8Array(W*H),mv=Math.round(H*.015),mh=Math.round(W*.03);
+ const gr=new Float32Array(W*H),t=new Float32Array(W*H),bl=new Float32Array(W*H),R=2;for(let i=0,j=0;i<d.length;i+=4,j++)gr[j]=d[i]*.299+d[i+1]*.587+d[i+2]*.114;
+ // unsharp mask (blur kotak 5x5, 150%) agar angka hasil scan JPEG lebih tegas
+ for(let y=0;y<H;y++){let a=0;const o=y*W;for(let x=-R;x<=R;x++)a+=gr[o+Math.min(W-1,Math.max(0,x))];for(let x=0;x<W;x++){t[o+x]=a/(2*R+1);a+=gr[o+Math.min(W-1,x+R+1)]-gr[o+Math.max(0,x-R)]}}
+ for(let x=0;x<W;x++){let a=0;for(let y=-R;y<=R;y++)a+=t[Math.min(H-1,Math.max(0,y))*W+x];for(let y=0;y<H;y++){bl[y*W+x]=a/(2*R+1);a+=t[Math.min(H-1,y+R+1)*W+x]-t[Math.max(0,y-R)*W+x]}}
+ for(let j=0;j<W*H;j++){const df=gr[j]-bl[j];b[j]=(Math.abs(df)>3?gr[j]+1.5*df:gr[j])<150?1:0}
+ const G=4;// celah kecil di garis (hasil threshold) tetap dianggap satu garis
+ for(let x=0;x<W;x++){let s=-1,l=-1;for(let y=0;y<=H;y++){const on=y<H&&b[y*W+x];if(on){if(s<0)s=y;l=y}else if(s>=0&&(y-l>G||y===H)){if(l-s+1>=mv)for(let k=Math.max(0,s-2);k<Math.min(H,l+3);k++){const o=k*W+x;m[o]=1;if(x>0)m[o-1]=1;if(x<W-1)m[o+1]=1}s=-1}}}
+ for(let y=0;y<H;y++){let s=-1,l=-1;for(let x=0;x<=W;x++){const on=x<W&&b[y*W+x];if(on){if(s<0)s=x;l=x}else if(s>=0&&(x-l>G||x===W)){if(l-s+1>=mh)for(let k=Math.max(0,s-2);k<Math.min(W,l+3);k++){const o=y*W+k;m[o]=1;if(y>0)m[o-W]=1;if(y<H-1)m[o+W]=1}s=-1}}}
+ for(let j=0,i=0;j<b.length;j++,i+=4){const v=m[j]?255:Math.max(0,Math.min(255,gr[j]));d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}g.putImageData(id,0,0)}
+async function ocrPages(D,nums,onp){
+ if(!window.Tesseract){onp&&onp('Memuat mesin OCR (pertama kali mengunduh sekitar 10 sampai 20 MB)…');await loadJs('https://cdn.jsdelivr.net/npm/tesseract.js@7/dist/tesseract.min.js')}
+ let w;try{w=await Tesseract.createWorker(['ind','eng'],1)}catch(e){w=await Tesseract.createWorker('eng',1)}
+ try{await w.setParameters({tessedit_pageseg_mode:'11'})}catch(e){}
+ try{for(const n of nums){onp&&onp(`OCR halaman ${n} (${nums.indexOf(n)+1}/${nums.length})…`);const pg=await D.doc.getPage(n),v1=pg.getViewport({scale:1}),sc=Math.min(6,4000/Math.max(v1.width,v1.height)),vp=pg.getViewport({scale:sc}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;
+   const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:vp}).promise;cleanScan(c);
+   const{data}=await w.recognize(c,{},{text:true,blocks:true}),items=[];
+   (data.blocks||[]).forEach(b=>(b.paragraphs||[]).forEach(p=>(p.lines||[]).forEach(l=>(l.words||[]).forEach(wd=>{const t=(wd.text||'').trim();if(t&&wd.confidence>=25)items.push({s:t,x:wd.bbox.x0/sc,y:wd.bbox.y0/sc,w:(wd.bbox.x1-wd.bbox.x0)/sc,h:(wd.bbox.y1-wd.bbox.y0)/sc})}))));
+   const P=D.pages[n-1];P.items=(P.items||[]).filter(i=>!i.ocr).concat(items.map(i=>({...i,ocr:1})));P.ocr=true;P.chars=P.items.reduce((s,i)=>s+i.s.length,0);c.width=c.height=0}}
+ finally{try{await w.terminate()}catch(e){}}return rebuildDoc(D)}
+// pasangan UTM longgar: "Norting (X) : 179634.669 / Easting (Y) : 712947.481", "N = ..., E = ...", tabel Easting/Northing (label bisa tertukar)
+function utmLoose(T){const t=normDec(T),re=/(koordinat|coordinat|coordinate|easting|northing|norting|\bN\s*[:=]|\bE\s*[:=]|\bX\s*[:(=]|\bY\s*[:(=])/ig;let m;
+ while((m=re.exec(t))){const w=t.slice(m.index,m.index+260),ns=[...w.matchAll(/(?<![\d.])(\d{6,7}(?:\.\d{1,4})?|\d{5}\.\d{1,4})(?!\d|\.\d)/g)].map(x=>+x[1]);if(ns.length<2||ns[0]===ns[1])continue;const[a,b]=ns;
+  for(const z of[47,48])for(const[e,n]of[[a,b],[b,a]]){if(e<100000||e>900000)continue;const[la,lo]=utm2ll(e,n,z,false);if(la>-1.5&&la<4&&lo>98.5&&lo<104)return{lat:+la.toFixed(6),lon:+lo.toFixed(6),sys:'UTM '+z+'N',raw:`E ${e} N ${n}`}}}return null}
+
 function ruleParse(T){return ruleParseAll(T)[0]}
-function ruleParseAll(T,fname){
+function ruleParseAll(T,fname,pages){
  ulog('Ekstraksi dengan aturan (regex)…');const kgcm=/kg\s*\/\s*cm/i.test(T),out=[];
  const yr=T.match(/\b(20[0-4]\d|19[89]\d)\b/);
  // --- sondir: beberapa titik dalam satu laporan ---
@@ -974,36 +1083,61 @@ function ruleParseAll(T,fname){
  if(out.length){out.forEach(r=>ulog(`${r.id}: ${r.cpt.length} baris CPT, koordinat ${r.lat!=null?r.lat+', '+r.lon:'belum terbaca'+(r.coord_raw?' (tertulis: '+r.coord_raw+')':'')}`));return out}
  // --- borehole ---
  const lines=T.split('\n'),r={type:/sondir|sondering|\bcpt\b|conus/i.test(T)&&!/\bspt\b|n-value|pukulan|blows/i.test(T)?'CPT':'BH',year:yr?+yr[0]:null};
- const fid=String(fname||'').match(/\b(BH|DB|S|CPT)\s*[-–_ ]?\s*(\d{1,3}[A-Z]?)\b/i),num1=T.match(/BORE\s*HOLE\s*NUMBER\s*(\d{1,3})/i),tid=T.match(/\b(BH|DB)\s*[-–]?\s*(\d{1,3}[A-Z]?)\b/);
- r.id=fid?normTestId(fid[1]+'-'+fid[2]):tid?normTestId(tid[1]+'-'+tid[2]):num1?'BH-'+num1[1].padStart(2,'0'):null;
+ const fid=String(fname||'').match(/\b(BH|DB|S|CPT)\s*[-–_ ]?\s*((?:[A-Z]{1,4}\s*-?\s*)?\d{1,3}[A-Z]{0,4})\b/i),num1=T.match(/BORE\s*HOLE\s*NUMBER\s*(\d{1,3})/i),tid=T.match(/\b(BH|DB)\s*[-–]?\s*((?:[A-Z]{1,4}\s*-?\s*)?\d{1,3}[A-Z]{0,4})\b/);
+ r.id=fid?normTestId(fid[1]+'-'+fid[2].replace(/[\s-]+/g,'')):tid?normTestId(tid[1]+'-'+tid[2].replace(/[\s-]+/g,'')):num1?'BH-'+num1[1].padStart(2,'0'):null;
  coordFrom(T,r);r.gwl=gwlFrom(T);
  const m=T.match(/(elevasi|elevation)\s*[:=]\s*(-?\d{1,3}[.,]\d{1,3})/i);if(m)r.elev=num(m[2]);
- const spt=[],spt2=[],cpt=[],lay=[];let cur=null;
- const stop=/^(tabel|table|bab\b|\d\.\d|peningkatan|keterangan|catatan|sumber|gambar|n\s*:)/i;
- lines.forEach(l=>{
-  let q=l.match(/^\s*\d{1,2}\s+(\d{1,2}(?:[.,]\d{1,2})?)\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,3})\s*$/);
-  if(q&&r.type==='BH'){const d=num(q[1]),N=+q[5];if(d>0&&d<80&&N<=100)spt.push({d,n:N});cur=null;return}
-  q=l.match(/^\s*(\d{1,2}[.,]\d{1,2})\s*(?:[-–]\s*\d{1,2}[.,]\d{1,2})?\s+(\d{1,2})\s+(\d{1,2})\s+(\d{1,2})(?:\s+(\d{1,3}))?\s*$/);
-  if(q&&r.type==='BH'){const d=num(q[1]),N=q[5]!=null?+q[5]:+q[3]+ +q[4];if(d>0&&d<80&&N<=100)spt2.push({d,n:N});cur=null;return}
-  q=l.match(/^\s*(\d{1,2}[.,]\d{1,2})\s+(\d{1,3}(?:[.,]\d+)?)\s+(\d{1,4}(?:[.,]\d+)?)\s*$/);
+ const spt=[],cpt=[],lay=[],layE=[];let cur=null;
+ const stop=/^(tabel|table|bab\b|\d\.\d\s+[A-Za-z]|peningkatan|keterangan|catatan|sumber|gambar|n\s*:)/i;
+ lines.flatMap(l=>l.split(/\s+(?=(?:layer|lapisan)\s*\d{1,2}\s*\()/i)).forEach(l0=>{const l=normDec(l0);
+  if(r.type==='BH'){const q=sptRow(l,null);if(q&&q.s>=2){spt.push(q);cur=null;return}}
+  let q=l.match(/^\s*(\d{1,2}\.\d{1,2})\s+(\d{1,3}(?:\.\d+)?)\s+(\d{1,4}(?:\.\d+)?)\s*$/);
   if(q&&r.type==='CPT'){const d=num(q[1]),a=num(q[2]),b=num(q[3]);if(d<60)cpt.push({d,qc:+(kgcm?a*.0980665:a).toFixed(3),fs:+(kgcm?Math.max(0,(b-a)*.1)*98.0665:b).toFixed(1)});return}
-  q=l.match(/^\s*(?:\d{1,2}\s+)?(\d{1,2}[.,]\d{1,2})\s*(?:m\s*)?[-–]\s*(\d{1,2}[.,]\d{1,2})\s*(?:m\b)?\s*(?:(\d{1,2}[.,]\d{1,2})\s*)?(.*)$/);
-  if(q&&num(q[2])>num(q[1])){cur={top:num(q[1]),bot:num(q[2]),desc:q[4].trim()};lay.push(cur);return}
+  q=l.match(/^\s*(?:\d{1,2}\s+|(?:layer|lapisan)\s*\d{1,2}\s*:?\s*\(?\s*)?(?:kedalaman|depth|kedalaman\s*\(m\))?\s*:?\s*(\d{1,2}(?:\.\d{1,2})?)\s*(?:m\s*)?-\s*(\d{1,2}(?:\.\d{1,2})?)\s*(?:m\b|m\s*\)|\))?\s*:?\s*(?:(\d{1,2}\.\d{1,2})\s*)?(.*)$/i);
+  if(q&&/\./.test(q[1]+q[2])&&num(q[2])>num(q[1])&&num(q[2])-num(q[1])>.46){cur={top:num(q[1]),bot:num(q[2]),desc:q[4].trim()};lay.push(cur);return}
+  q=l.match(/^(.*[A-Za-z]{4,}.*?)\s+(\d{1,2}\.\d{1,2})\s*m?\s*-\s*(\d{1,2}\.\d{1,2})\s*m?\s*$/);
+  if(q&&num(q[3])>num(q[2])&&kw(q[1])&&kw(q[1])!=='UN'){cur=null;layE.push({top:num(q[2]),bot:num(q[3]),desc:q[1].trim()});return}
   if(cur){const t=l.trim();if(/^--- halaman/.test(t))return;if(!t||stop.test(t)||t.length>140||cur.desc.length>220){cur=null;return}cur.desc=(cur.desc+' '+t).trim()}});
- const layers=lay.map(l=>({...l,code:kw(l.desc),desc:l.desc.slice(0,120)})).filter(l=>l.code);
+ // rentang kedalaman di akhir baris (borelog: "Lempung lanau Abu-abu ... 6.45 - 16.00 m") lebih rinci daripada ringkasan bab
+ const src=layE.length>=2?layE:lay;
+ const layers=src.map(l=>({...l,code:kw(l.desc),desc:l.desc.replace(/^[\s):.\-]+/,'').replace(/\s+\d{1,3}$/,'').replace(/^[\d\s.]+(?=[A-Za-z])/,'').slice(0,120)})).filter(l=>l.code);
  const mono=a=>{const o=[];a.forEach(p=>{if(!o.length||p.d>o.at(-1).d)o.push(p)});return o};
  // lapisan yang terbaca dobel (tabel + log): ambil urutan kontinu pertama
  const ly=[];layers.forEach(l=>{const prev=ly.at(-1);if(!prev&&l.top<=0.01||prev&&Math.abs(prev.bot-l.top)<0.01)ly.push(l)});
- const res={...r,spt:mono(spt.length>=3?spt:spt2),cpt:mono(cpt),layers:ly.length?ly:layers};
- ulog(`Hasil: ID ${res.id||'?'}, ${res.layers.length} lapisan, ${res.spt.length} baris SPT, ${res.cpt.length} baris CPT, koordinat ${res.lat!=null?res.lat+', '+res.lon:'belum terbaca'+(res.coord_raw?' (tertulis: '+res.coord_raw+')':'')}`);
+ let sptT=r.type==='BH'?pickSpt(spt):[],layT=ly.length?ly:layers,how=[];
+ const PP=r.type==='BH'&&pages?posParse(pages):null;
+ if(PP&&PP.spt.length>sptT.length){sptT=PP.spt;how.push('SPT dari posisi kolom')}
+ if(PP&&PP.lay.length&&layT.length<2){const eD=endDepth(T)||Math.max(sptT.length?sptT.at(-1).d+.45:0,PP.lay.at(-1).max||0);PP.lay.forEach((l,i,a)=>{if(l.bot==null)l.bot=i<a.length-1?a[i+1].top:Math.max(eD,l.top+.5)});layT=PP.lay.filter(l=>l.bot>l.top).map(l=>({top:l.top,bot:+l.bot.toFixed(2),code:l.code,desc:('(batas perkiraan) '+l.desc).slice(0,120)}));how.push('lapisan dari kolom deskripsi borelog, batas perkiraan')}
+ const res={...r,spt:sptT.map(p=>({d:p.d,n:p.n})),cpt:mono(cpt),layers:layT};
+ ulog(`Hasil: ID ${res.id||'?'}, ${res.layers.length} lapisan, ${res.spt.length} baris SPT, ${res.cpt.length} baris CPT, koordinat ${res.lat!=null?res.lat+', '+res.lon:'belum terbaca'+(res.coord_raw?' (tertulis: '+res.coord_raw+')':'')}`+(how.length?` [${how.join('; ')}]`:''));
+ if(pages)diagHints(res,pages);
  return[res]}
-function ruleExtract(){const rs=ruleParseAll(pdfText,$('#uProj').value).map(fixCoord);if(rs.length>1)showCands(rs);else fillForm(rs[0]);ulog('Periksa form di bawah. Parser aturan cocok untuk tabel teks sederhana; format laporan yang berbeda bisa terbaca keliru.')}
+function diagHints(res,pages){const img=pages.filter(p=>(p.isImg||p.maybeScan)&&!p.ocr).map(p=>p.n),mb=[]||pages.filter(p=>p.maybeScan&&!p.isImg&&!p.ocr).map(p=>p.n),kwp=pages.filter(p=>/bor(e)?\s*log|boring\s*log|log\s*bor|N[-\s]?SPT|standard\s*penetration|pukulan|blows/i.test((p.lines||[]).join(' '))).map(p=>p.n);
+ if(kwp.length)ulog(`Kata kunci borelog/SPT ada di halaman ${kwp.join(', ')}.`);
+ if(img.length)ulog(`Halaman gambar/scan: ${compactRange(img)}. Angka di halaman ini tidak terbaca sebagai teks. Jalankan "OCR halaman gambar" di bawah.`);
+ if(!res.spt.length&&!res.layers.length&&!res.cpt.length)ulog('Belum ada tabel yang terbaca. Buka "Teks hasil baca PDF" di bawah untuk melihat isi teks, salin baris tabelnya ke kotak "Tempel baris tabel", lalu tekan Urai.')}
+function ruleExtract(){const rs=ruleParseAll(pdfText,$('#uProj').value,pdfD&&pdfD.pages).map(fixCoord);showRaw();if(rs.length>1)showCands(rs);else fillForm(rs[0]);ulog('Periksa form di bawah. Parser aturan cocok untuk tabel teks sederhana; format laporan yang berbeda bisa terbaca keliru.')}
 function fillForm(x){$('#uSys').value='deg';$('#uSys').dataset.v='deg';$('#uSys').onchange&&uLab();$('#uId').value=x.id||'';$('#uType').value=x.type==='CPT'?'CPT':'BH';if(x.project)$('#uProj').value=x.project;$('#uYear').value=x.year??'';$('#uLat').value=x.lat??'';$('#uLon').value=x.lon??'';$('#uEl').value=x.elev??'';$('#uGw').value=x.gwl??'';
  $('#uLay').value=(x.layers||[]).map(l=>[l.top,l.bot,unitOf(l.code),(l.desc||'').replace(/,/g,';')].join(',')).join('\n');$('#uSpt').value=(x.spt||[]).map(p=>p.d+','+p.n).join('\n');$('#uCpt').value=(x.cpt||[]).map(p=>[p.d,p.qc,p.fs].join(',')).join('\n')}
 const rows=t=>t.split('\n').map(l=>l.split(/[,;\t]/).map(s=>s.trim())).filter(a=>a[0]!==''&&!isNaN(num(a[0])));
 let CANDS=[];
 function showCands(ts){CANDS=ts;$('#cands').innerHTML=ts.length?`<h3>Titik terdeteksi (${ts.length})</h3><p class="note">Pilih satu untuk dimuat ke form, periksa, lalu simpan.</p><div class="row">${ts.map((t,i)=>`<button class="sm" data-c="${i}">${esc(t.id||'Titik '+(i+1))} · ${esc(t.type)} · ${(t.spt||[]).length+(t.cpt||[]).length} baris</button>`).join('')}</div>`:'';
  $('#cands').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>fillForm(CANDS[+b.dataset.c]));if(ts[0])fillForm(ts[0])}
+function showRaw(){if(!pdfD)return;$('#xmore').hidden=false;const sel=$('#xRawP'),v=sel.value;sel.innerHTML='<option value="">Semua halaman</option>'+pdfD.pages.map(P=>`<option value="${P.n}">${P.n}${P.ocr?' (OCR)':P.isImg?' (gambar)':''}</option>`).join('');sel.value=v;drawRaw();
+ if($('#xOcrP').dataset.f!==pdfD.name){$('#xOcrP').dataset.f=pdfD.name;const img=pdfD.pages.filter(P=>(P.isImg||P.maybeScan)&&!P.ocr&&P.n>1).map(P=>P.n);
+  // utamakan halaman gambar tepat setelah sampul lampiran "Boring Log"
+  const bl=pdfD.pages.filter(P=>(P.lines||[]).length<15&&/bor(e|ing)?\s*logs?|log\s*bor/i.test((P.lines||[]).join(' '))).map(P=>P.n),nx=img.filter(n=>bl.some(b=>n>b&&n<=b+3));$('#xOcrP').value=compactRange(nx.length?nx:img)}}
+const compactRange=a=>{const o=[];a.forEach(n=>{const l=o.at(-1);if(l&&n===l[1]+1)l[1]=n;else o.push([n,n])});return o.map(([a,b])=>a===b?a:a+'-'+b).join(',')};
+function drawRaw(){if(!pdfD)return;const pn=+$('#xRawP').value,only=$('#xRawNum').checked;const ps=pn?[pdfD.pages[pn-1]]:pdfD.pages;
+ $('#xRawT').value=ps.map(P=>`--- halaman ${P.n}${P.ocr?' (OCR)':P.isImg?' (gambar, belum OCR)':''} ---\n`+(P.lines||[]).filter(l=>!only||(l.match(/\d+(?:[.,]\d+)?/g)||[]).length>=2).join('\n')).join('\n')}
+$('#xRawP').onchange=drawRaw;$('#xRawNum').onchange=drawRaw;
+$('#xOcr').onclick=async()=>{if(!pdfD)return;const ns=pageRange($('#xOcrP').value,pdfD.pages.length),m=$('#xOcrMsg'),b=$('#xOcr');if(!ns.length){m.textContent='Isi nomor halaman.';return}
+ b.disabled=true;try{await ocrPages(pdfD,ns,t=>{m.textContent=t;ulog(t)});pdfText=pdfD.text;m.textContent=`OCR selesai: ${ns.length} halaman.`;ulog(`OCR selesai untuk halaman ${compactRange(ns)}. Mengurai ulang…`);ruleExtract()}catch(e){m.textContent='OCR gagal: '+(e.message||e);ulog('OCR gagal: '+(e.message||e))}finally{b.disabled=false}};
+$('#xPasteGo').onclick=()=>{const mode=$('#xPasteT').value,kg=mode==='cpt'||(mode==='auto'&&/kg\s*\/\s*cm/i.test(pdfText||'')),r=parsePasted($('#xPaste').value,mode==='cptm'?'cpt':mode,mode==='cptm'?false:kg);
+ const mergeTA=(id,arr,key,fmt)=>{if(!arr.length)return;const old=rows($(id).value),m=new Map();old.forEach(a=>m.set(+num(a[0]).toFixed(2),a.join(',')));arr.forEach(x=>m.set(+(+x[key]).toFixed(2),fmt(x)));$(id).value=[...m.entries()].sort((a,b)=>a[0]-b[0]).map(e=>e[1]).join('\n')};
+ mergeTA('#uSpt',r.spt,'d',p=>p.d+','+p.n);mergeTA('#uCpt',r.cpt,'d',p=>[p.d,p.qc,p.fs].join(','));mergeTA('#uLay',r.layers,'top',l=>[l.top,l.bot,unitOf(l.code),(l.desc||'').replace(/,/g,';')].join(','));
+ if(r.cpt.length&&!r.spt.length)$('#uType').value='CPT';
+ $('#xPasteMsg').textContent=`Ditambahkan: ${r.spt.length} SPT, ${r.layers.length} lapisan, ${r.cpt.length} CPT.`+(r.spt.length+r.layers.length+r.cpt.length?' Periksa form di bawah.':' Tidak ada baris yang dikenali; coba pilih jenis baris.')};
 $('#xRule').onclick=ruleExtract;$('#xMd').onclick=()=>{if(pdfD)save(pdfD.name.replace(/\.pdf$/i,'')+'.md',`# ${pdfD.name}\n`+pdfD.md)};
 $('#uSave').onclick=async()=>{
  const id=$('#uId').value.trim().replace(/[^\w.-]/g,'-'),ll=toLL($('#uSys').value,$('#uLat').value,$('#uLon').value)||[NaN,NaN],lat=ll[0],lon=ll[1],msg=$('#uMsg');
