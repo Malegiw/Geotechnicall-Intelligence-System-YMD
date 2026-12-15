@@ -25,6 +25,17 @@ Aplikasi ini **satu file statis** (`index.html`). Tidak ada server, tidak perlu 
 - **Koreksi koordinat (13 Des 2026):** di tab Log titik buka *Koreksi koordinat titik*: isi nilai baru dalam Derajat, UTM 47N atau UTM 48N, atau tekan *Geser di peta* lalu seret simbol titik, kemudian *Simpan koordinat*. Data lapisan/SPT/CPT tidak berubah; `coord_raw` mencatat tanggal koreksi dan koordinat tertulis aslinya.
 - **Export:** laporan .html (bisa dicetak ke PDF lewat Ctrl/Cmd+P), data .csv, dan database .json.
 
+## Sinkronisasi antar perangkat (laptop, iPad, HP)
+
+Data aplikasi disimpan per browser (IndexedDB). Agar semua perangkat melihat database yang sama, buka tab **Database** → **Sinkronisasi antar perangkat**:
+
+1. Buat repository **private** `geotech-data` (tautan ada di aplikasi).
+2. Buat fine-grained token dengan izin **Contents: Read and write** hanya untuk repo itu.
+3. Tempel token, tekan **Simpan & sinkronkan**. Data perangkat ini digabung ke `geotech-db.json` di repo tersebut.
+4. Perangkat lain: buka **Salin tautan pengaturan** di perangkat lain, atau tempel token yang sama.
+
+Setiap perubahan dikirim otomatis (jeda 1,5 detik); perangkat lain menarik data saat dibuka, saat kembali aktif, dan tiap 1 menit. Penggabungan 3 arah per titik (berdasarkan `id`), jadi tambah/ubah/hapus dari perangkat berbeda tetap tergabung; bila titik yang sama diubah di dua perangkat, versi perangkat yang menyinkron terakhir menang. Token hanya tersimpan di localStorage perangkat dan hanya dikirim ke api.github.com. Data tidak ditaruh di repo aplikasi ini karena repo ini publik.
+
 ## Deploy ke GitHub Pages
 1. Buat repository baru di GitHub, misalnya `geotech-intelligence`.
 2. Upload `index.html`, `README.md` dan `.nojekyll` ke branch `main`. Bisa lewat *Add file → Upload files*, atau dengan perintah:
