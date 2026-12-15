@@ -105,6 +105,13 @@ kbd{font:500 11px var(--font-body);color:var(--text-secondary);border:1px solid 
 .kpi span{font-size:11.5px;color:var(--text-secondary)}
 @keyframes bump{30%{color:var(--accent);transform:translateY(-2px)}}
 .icon-btn{width:38px;padding:0}
+.sync-btn{gap:7px;font-weight:400;color:var(--text-secondary);white-space:nowrap}
+.sync-btn .dot{width:8px;height:8px;border-radius:50%;background:var(--border-strong);flex:none}
+.sync-btn[data-state=ok] .dot{background:var(--success)}.sync-btn[data-state=busy] .dot{background:var(--accent);animation:syncp 1s infinite}
+.sync-btn[data-state=err] .dot{background:var(--danger)}.sync-btn[data-state=off] .dot{background:var(--border-strong)}
+@keyframes syncp{50%{opacity:.3}}@media(prefers-reduced-motion:reduce){.sync-btn[data-state=busy] .dot{animation:none}}
+@media(max-width:760px){#syncTxt{display:none}.sync-btn{width:38px;padding:0;justify-content:center}}
+#syncBox ol{margin:6px 0 10px;padding-left:20px;line-height:1.6}#syncBox .grid{margin-bottom:10px}
 
 /* layout */
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(280px,var(--mapw,52%)) 0 minmax(380px,1fr)}
@@ -340,6 +347,7 @@ ul.reasons li{margin:3px 0}
   </div>
   <button class="cmdk-btn" id="cmdBtn" type="button" aria-label="Buka pencarian perintah (Ctrl K)"><svg class="i"><use href="#i-search"/></svg><span>Cari titik, menu, atau aksi</span><kbd id="cmdKey">Ctrl K</kbd></button>
   <div class="kpi" aria-label="Ringkasan database"><div><b id="kBH">0</b><span>Borehole</span></div><div><b id="kCPT">0</b><span>CPT/sondir</span></div><div><b id="kUP">0</b><span>Hasil upload</span></div></div>
+  <button class="sync-btn" id="syncBtn" type="button" data-state="off" title="Sinkronisasi antar perangkat belum diatur" aria-label="Sinkronisasi antar perangkat"><span class="dot" aria-hidden="true"></span><span id="syncTxt">Sync</span></button>
   <button class="icon-btn" id="themeBtn" type="button" aria-label="Tema: ikuti sistem" title="Tema: ikuti sistem"><svg class="i"><use href="#i-monitor"/></svg></button>
 </header>
 <main id="main">
@@ -444,6 +452,19 @@ ul.reasons li{margin:3px 0}
         <div class="row" style="margin-bottom:10px"><button class="sm" id="dbSel" type="button">Jadikan pilihan (centang)</button><button class="sm" id="dbZoom" type="button">Zoom ke hasil filter</button><button class="sm" id="dbCsv" type="button">Unduh hasil filter (.csv)</button><span class="note" id="dbMsg"></span></div>
         <details class="section" id="dbCls" style="margin:0 0 12px;padding:10px 14px"><summary style="cursor:pointer;font-weight:500">Klasifikasi field / lokasi untuk titik yang dicentang</summary><p class="note">Klasifikasi otomatis dibaca dari judul laporan (misalnya "GS Petani" → Petani Field, lokasi GS Petani). Ubah di sini bila salah. Kosongkan keduanya untuk kembali ke otomatis.</p><div class="row"><label>Field<input id="dbSetF" list="dbFL" placeholder="mis. Petani" style="width:180px;display:block"></label><label>Lokasi / site<input id="dbSetS" list="dbSL" placeholder="mis. GS Petani" style="width:180px;display:block"></label><button class="sm" id="dbSetBtn" type="button" style="align-self:flex-end">Terapkan ke yang dicentang</button></div><datalist id="dbFL"></datalist><datalist id="dbSL"></datalist></details>
         <div id="dbOut" class="scroll"></div>
+        <details class="section" id="syncBox" style="margin:14px 0 0;padding:10px 14px"><summary style="cursor:pointer;font-weight:500">Sinkronisasi antar perangkat (laptop, iPad, HP) <span class="note" id="syncSum"></span></summary>
+          <p class="note">Database disimpan sebagai satu file JSON di repository GitHub <b>private</b> milik Anda, jadi semua perangkat melihat data yang sama. Gratis, tanpa API key berbayar. Setiap perangkat cukup diatur sekali; setelah itu setiap perubahan (upload, impor, hapus, koreksi koordinat, klasifikasi) dikirim otomatis dan perangkat lain menerimanya saat aplikasi dibuka atau setiap 1 menit.</p>
+          <ol class="note">
+            <li>Buat repository private untuk data: <a href="https://github.com/new?name=geotech-data&amp;visibility=private&amp;description=Database+SI+Geotechnical+Intelligence+System" target="_blank" rel="noopener">buat repo geotech-data</a>, lalu tekan <b>Create repository</b>.</li>
+            <li>Buat token akses: <a href="https://github.com/settings/personal-access-tokens/new?name=Geotech+sync&amp;description=Sinkronisasi+database+Geotechnical+Intelligence+System&amp;expires_in=366&amp;contents=write" target="_blank" rel="noopener">buat token</a>. Di <b>Repository access</b> pilih <b>Only select repositories</b> → <b>geotech-data</b>, lalu <b>Generate token</b> dan salin.</li>
+            <li>Tempel token di bawah, lalu tekan <b>Simpan &amp; sinkronkan</b>. Data di perangkat ini digabung ke database bersama.</li>
+            <li>Perangkat lain: tekan <b>Salin tautan pengaturan</b>, kirim ke diri sendiri, lalu buka tautan itu di perangkat lain. Atau tempel token yang sama di sana.</li>
+          </ol>
+          <div class="grid"><label>Repository (pemilik/nama)<input id="syncRepo" placeholder="Malegiw/geotech-data" autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>File<input id="syncPath" placeholder="geotech-db.json" autocomplete="off" autocapitalize="off" spellcheck="false"></label><label>Token GitHub<input id="syncTok" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div>
+          <div class="row"><button class="pri sm" id="syncSave" type="button">Simpan &amp; sinkronkan</button><button class="sm" id="syncNow" type="button">Sinkronkan sekarang</button><button class="sm" id="syncLink" type="button">Salin tautan pengaturan</button><button class="sm" id="syncOff" type="button">Putuskan perangkat ini</button></div>
+          <p class="note" id="syncMsg" style="margin-top:8px"></p>
+          <p class="note">Token hanya disimpan di browser perangkat ini dan hanya dikirim ke api.github.com. Tautan pengaturan berisi token: jangan dibagikan ke orang lain. Ekspor/impor .json tetap bisa dipakai sebagai cadangan.</p>
+        </details>
       </div>
 
       <div class="tab" id="t-upload">
@@ -528,6 +549,7 @@ let seed=20261212;const rnd=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(
 const R=(a,b)=>a+(b-a)*rnd();
 const hav=(a,b,c,d)=>{const r=Math.PI/180,dl=(c-a)*r,dn=(d-b)*r,x=Math.sin(dl/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(dn/2)**2;return 12742*Math.asin(Math.sqrt(x))};
 const brg=(a,b,c,d)=>{const r=Math.PI/180,y=Math.sin((d-b)*r)*Math.cos(c*r),x=Math.cos(a*r)*Math.sin(c*r)-Math.sin(a*r)*Math.cos(c*r)*Math.cos((d-b)*r);const t=(Math.atan2(y,x)/r+360)%360;return['U','TL','T','TG','S','BD','B','BL'][Math.round(t/45)%8]};
+window.__syncHash=(location.hash.match(/[#&]sync=([^&]+)/)||[])[1];
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- soil units ---------- */
@@ -542,7 +564,8 @@ let UPLOADS=store.get('gis-uploads',[]);
 const IDB={open(){return new Promise((ok,no)=>{if(!window.indexedDB)return no(new Error('no idb'));const r=indexedDB.open('geotech-gis',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})},
  async get(k){const d=await this.open();return new Promise((ok,no)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})},
  async set(k,v){const d=await this.open();return new Promise((ok,no)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error)})}};
-async function saveUploads(){try{await IDB.set('uploads',UPLOADS)}catch(e){store.set('gis-uploads',UPLOADS)}}
+async function saveLocal(){try{await IDB.set('uploads',UPLOADS)}catch(e){store.set('gis-uploads',UPLOADS)}}
+async function saveUploads(){await saveLocal();if(window.SYNC)SYNC.schedule()}
 const ALL=()=>UPLOADS;
 const byId=id=>ALL().find(x=>x.id===id);
 
@@ -1248,7 +1271,7 @@ function alertMsg(sel,t){const e=$(sel);if(e)e.innerHTML=`<li>${esc(t)}</li>`}
 const uConvShow=()=>{const ll=toLL($('#uSys').value,$('#uLat').value,$('#uLon').value);$('#uConv').textContent=ll?($('#uSys').value==='deg'?(()=>{const z=Math.floor((ll[1]+180)/6)+1,[e,n]=ll2utm(ll[0],ll[1],z);return`= UTM ${z}N: E ${e.toFixed(2)}, N ${n.toFixed(2)}`})():`= ${ll[0].toFixed(6)}° LU, ${ll[1].toFixed(6)}° BT`):''};
 const uLab=bindSys('#uSys','#uLat','#uLon','#uLatL','#uLonL',uConvShow);['#uLat','#uLon'].forEach(x=>$(x).addEventListener('input',uConvShow));
 bindSys('#pSys','#pLat','#pLon','#pLatL','#pLonL');
-(async()=>{try{const v=await IDB.get('uploads');if(Array.isArray(v)){UPLOADS=v;sel=sel.filter(id=>byId(id));if(!byId(active))active=(ALL()[0]||{}).id;refresh()}else if(UPLOADS.length)saveUploads()}catch(e){}})();map.fitBounds(L.latLngBounds(BOUND),{padding:[10,10]});
+window.UPL_READY=(async()=>{try{const v=await IDB.get('uploads');if(Array.isArray(v)){UPLOADS=v;sel=sel.filter(id=>byId(id));if(!byId(active))active=(ALL()[0]||{}).id;refresh()}else if(UPLOADS.length)saveLocal()}catch(e){}})();map.fitBounds(L.latLngBounds(BOUND),{padding:[10,10]});
 
 
 /* ---------- klasifikasi Field > Lokasi (site) > Laporan ---------- */
@@ -1415,6 +1438,67 @@ UI.init=function(){UI.setTheme(store.get('gis-theme','system'));$('#themeBtn').o
  setTimeout(()=>{UI.ind();UI.seg($('#dbT'))},60);
  if(tab==='db'||tab==='log')drawTab()};
 UI.init();
+
+/* ---------- sinkronisasi antar perangkat (GitHub contents API, 3-way merge) ---------- */
+const SYNC=window.SYNC={cfg:store.get('gis-sync',null),base:store.get('gis-sync-base',{}),sha:store.get('gis-sync-sha',null),busy:false,again:false,t:null,last:null,
+ h(x){const t=JSON.stringify(x);let a=5381,b=52711;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=(a*33)^c;b=(b*31)^c}return(a>>>0).toString(36)+(b>>>0).toString(36)+t.length},
+ on(){const c=this.cfg;return!!(c&&c.repo&&c.tok)},
+ api(path,o={}){const c=this.cfg;return fetch('https://api.github.com/repos/'+c.repo+(path?'/'+path:''),{...o,cache:'no-store',headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',Authorization:'Bearer '+c.tok,...(o.body?{'Content-Type':'application/json'}:{})}})},
+ b64d(b){const s=atob(b.replace(/\s/g,'')),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return new TextDecoder().decode(u)},
+ b64e(t){const u=new TextEncoder().encode(t);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)},
+ fp(){return encodeURIComponent(this.cfg.path||'geotech-db.json').replace(/%2F/g,'/')},
+ async pull(){const r=await this.api('contents/'+this.fp()+'?t='+Date.now());
+  if(r.status===404){const e=await r.json().catch(()=>({}));const rr=await this.api('');if(!rr.ok)throw new Error(rr.status===404?'repository '+this.cfg.repo+' tidak ditemukan atau token tidak punya akses ke repo itu':'gagal membaca repository ('+rr.status+')');return{sha:null,data:[]}}
+  if(r.status===401)throw new Error('token ditolak GitHub (salah atau kedaluwarsa)');if(r.status===403)throw new Error('akses ditolak (izin token: Contents read & write pada repo ini)');
+  if(!r.ok)throw new Error('gagal membaca data ('+r.status+')');const j=await r.json();let txt=j.content&&j.encoding==='base64'?this.b64d(j.content):'';
+  if(!txt&&j.sha){const b=await this.api('git/blobs/'+j.sha);if(!b.ok)throw new Error('gagal membaca file besar ('+b.status+')');const bj=await b.json();txt=this.b64d(bj.content)}
+  let d=[];try{const o=JSON.parse(txt||'[]');d=Array.isArray(o)?o:Array.isArray(o.data)?o.data:[]}catch(e){throw new Error('file '+(this.cfg.path||'geotech-db.json')+' bukan JSON yang valid')}
+  return{sha:j.sha,data:d.filter(x=>x&&x.id)}},
+ merge(R){const B=this.base,Lm=new Map(UPLOADS.map(x=>[x.id,x])),Rm=new Map(R.map(x=>[x.id,x])),ids=new Set([...Lm.keys(),...Rm.keys()]),out=[];
+  for(const id of ids){const l=Lm.get(id),r=Rm.get(id),lh=l?this.h(l):null,rh=r?this.h(r):null,bh=B[id]||null;let v;
+   if(lh===bh)v=r;else if(rh===bh)v=l;else v=l||r;if(v)out.push(v)}
+  const ord=new Map([...UPLOADS,...R].map((x,i)=>[x.id,i]));out.sort((a,b)=>(ord.get(a.id)??0)-(ord.get(b.id)??0));return out},
+ ser(arr){return'{"format":"geotech-si-db","version":1,"updated":"'+new Date().toISOString()+'","data":[\n'+arr.map(x=>JSON.stringify(x)).join(',\n')+'\n]}\n'},
+ setBase(arr){this.base={};arr.forEach(x=>this.base[x.id]=this.h(x));store.set('gis-sync-base',this.base);store.set('gis-sync-sha',this.sha)},
+ async run(why){if(!this.on())return this.ui();if(this.busy){this.again=true;return}this.busy=true;this.ui('busy');
+  try{await window.UPL_READY;for(let k=0;k<4;k++){const{sha,data}=await this.pull(),m=this.merge(data),before=this.h(UPLOADS.map(x=>x.id+this.h(x)).sort()),
+    changedRemote=this.h(m.map(x=>this.h(x)).sort())!==this.h(data.map(x=>this.h(x)).sort())||!sha,changedLocal=this.h(m.map(x=>x.id+this.h(x)).sort())!==before;
+    if(changedRemote){const r=await this.api('contents/'+this.fp(),{method:'PUT',body:JSON.stringify({message:'Sinkronisasi database SI ('+m.length+' titik) dari '+this.dev(),content:this.b64e(this.ser(m)),...(sha?{sha}:{})})});
+     if(r.status===409||r.status===422){if(k<3)continue;throw new Error('bentrok dengan perangkat lain, coba lagi')}
+     if(r.status===403||r.status===404)throw new Error('token tidak punya izin menulis (Contents: Read and write) ke '+this.cfg.repo);if(!r.ok)throw new Error('gagal menyimpan ('+r.status+')');
+     this.sha=(await r.json()).content.sha}else this.sha=sha;
+    this.setBase(m);
+    if(this.h(UPLOADS.map(x=>x.id+this.h(x)).sort())!==before){UPLOADS=this.merge(m);await saveLocal();this.again=true;refresh()}
+    else if(changedLocal){UPLOADS=m;await saveLocal();sel=sel.filter(id=>byId(id));if(!byId(active))active=(ALL()[0]||{}).id;refresh();UI.toast('Database diperbarui dari perangkat lain ('+m.length+' titik).','success')}
+    break}
+   this.last=new Date();store.set('gis-sync-last',this.last.toISOString());this.err=null;this.ui('ok')}
+  catch(e){this.err=e.message||String(e);this.ui('err');if(why==='manual')UI.toast('Sinkronisasi gagal: '+this.err,'error')}
+  finally{this.busy=false;if(this.again){this.again=false;setTimeout(()=>this.run('auto'),300)}}},
+ schedule(){if(!this.on())return;clearTimeout(this.t);this.ui('busy');this.t=setTimeout(()=>this.run('auto'),1500)},
+ dev(){const u=navigator.userAgent;return/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1)?'iPad':/iPhone/.test(u)?'iPhone':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':'browser'},
+ ui(st){const b=$('#syncBtn'),t=$('#syncTxt');if(!b)return;st=st||(this.on()?(this.err?'err':'ok'):'off');b.dataset.state=st;
+  const tm=this.last?this.last.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'';
+  const lab={off:'Sync mati',busy:'Menyinkronkan…',ok:'Tersinkron'+(tm?' '+tm:''),err:'Sync gagal'}[st];t.textContent=st==='ok'?'Tersinkron':st==='busy'?'Sync…':st==='err'?'Sync gagal':'Sync mati';
+  b.title=lab+(st==='err'?': '+this.err:'')+(st==='off'?' (klik untuk mengatur)':'');const m=$('#syncMsg'),sm=$('#syncSum');
+  if(sm)sm.textContent=this.on()?'· '+lab+' · '+this.cfg.repo:'· belum diatur';if(m&&st!=='busy')m.textContent=st==='err'?'Gagal: '+this.err:st==='ok'?`Tersinkron dengan ${this.cfg.repo}/${this.cfg.path||'geotech-db.json'} pukul ${tm} · ${UPLOADS.length} titik.`:''},
+ fill(){const c=this.cfg||{};$('#syncRepo').value=c.repo||'Malegiw/geotech-data';$('#syncPath').value=c.path||'';$('#syncTok').value=c.tok||''},
+ init(){const lt=store.get('gis-sync-last',null);if(lt)this.last=new Date(lt);
+  const hm=window.__syncHash;if(hm){try{const o=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(hm)))));if(o.repo&&o.tok){this.cfg={repo:o.repo,path:o.path||'',tok:o.tok};store.set('gis-sync',this.cfg);this.base={};this.sha=null;store.set('gis-sync-base',{});setTimeout(()=>UI.toast('Pengaturan sinkronisasi dari tautan tersimpan di perangkat ini.','success'),400)}}catch(e){}history.replaceState(null,'',location.pathname+location.search+'#db');go('db');$('#syncBox').open=true}
+  this.fill();this.ui();
+  $('#syncBtn').onclick=()=>{go('db');const d=$('#syncBox');d.open=true;setTimeout(()=>d.scrollIntoView({behavior:'smooth',block:'start'}),50);if(this.on())this.run('manual')};
+  $('#syncSave').onclick=()=>{const repo=$('#syncRepo').value.trim().replace(/^https?:\/\/github\.com\//i,'').replace(/\.git$|\/$/g,''),tok=$('#syncTok').value.trim(),path=$('#syncPath').value.trim().replace(/^\/+/,'');
+   if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){$('#syncMsg').textContent='Isi repository dengan format pemilik/nama, misalnya Malegiw/geotech-data.';return}if(!tok){$('#syncMsg').textContent='Token belum diisi.';return}
+   const same=this.cfg&&this.cfg.repo===repo&&(this.cfg.path||'')===path;this.cfg={repo,path,tok};store.set('gis-sync',this.cfg);if(!same){this.base={};this.sha=null;store.set('gis-sync-base',{})}this.err=null;$('#syncMsg').textContent='Menyinkronkan…';this.run('manual')};
+  $('#syncNow').onclick=()=>{if(!this.on()){$('#syncMsg').textContent='Atur repository dan token dulu.';return}$('#syncMsg').textContent='Menyinkronkan…';this.run('manual')};
+  $('#syncOff').onclick=()=>{this.cfg=null;this.base={};this.sha=null;this.err=null;['gis-sync','gis-sync-base','gis-sync-sha'].forEach(k=>localStorage.removeItem(k));this.fill();this.ui();$('#syncMsg').textContent='Perangkat ini tidak lagi tersinkron. Data lokal tetap ada.'};
+  $('#syncLink').onclick=()=>{if(!this.on()){$('#syncMsg').textContent='Simpan pengaturan dulu.';return}const enc=btoa(unescape(encodeURIComponent(JSON.stringify(this.cfg)))),url=location.origin+location.pathname+'#sync='+encodeURIComponent(enc);
+   const done=()=>{$('#syncMsg').textContent='Tautan pengaturan disalin. Buka di perangkat lain (berisi token, jangan dibagikan).';UI.toast('Tautan pengaturan disalin.','success')};
+   if(navigator.share&&/iPad|iPhone|Android/.test(navigator.userAgent+(navigator.maxTouchPoints>1?' iPad':'')))navigator.share({title:'Pengaturan sync Geotech',url}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(url).then(done,()=>prompt('Salin tautan ini:',url));else prompt('Salin tautan ini:',url)};
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&this.on())this.run('auto')});
+  setInterval(()=>{if(document.visibilityState==='visible'&&this.on()&&!this.busy)this.run('auto')},60000);
+  if(this.on())this.run('auto')}};
+SYNC.init();
+window.GEO={all:()=>UPLOADS,set(a){UPLOADS=a;saveUploads();refresh()}};
 }
 </script>
 </body>
