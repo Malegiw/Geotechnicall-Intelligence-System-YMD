@@ -37,6 +37,8 @@ Aplikasi ini **satu file statis** (`index.html`). Tidak ada server, tidak perlu 
 - Virtual borehole: profil N-SPT prediksi ordinary kriging (variogram eksponensial gabungan, selang 95%) dan lapisan dominan di lokasi proyek; peta sebaran N-SPT atau simpangan baku kriging pada kedalaman terpilih.
 - Pondasi dangkal memakai faktor muka air tanah Cwq/Cwγ AASHTO LRFD 2012 dan menampilkan qR = φb·qn. Kapasitas tiang dibatasi kekuatan struktur (spun pile ACI 543R, bored pile 0,25f'c·Ag).
 - Penampang menampilkan garis elevasi lapisan keras (N ≥ 30).
+- Peta: basemap vektor OpenFreeMap (Positron terang, Liberty jalan; gratis tanpa API key, data OpenStreetMap, dimuat dari unpkg saat dipilih) dan opsi "Nilai N-SPT pada … m" yang memberi label warna N di setiap titik (merah < 10, hijau 10–30, biru > 30).
+- Perbaikan hasil verifikasi hitung tangan: σ'v diintegrasi eksak per batas lapisan/MAT, data SPT tepat di dasar lapisan terakhir ikut dirata-rata, α API untuk ψ > 1, β bored pile dikali N/15 bila N < 15, tabel δ/fmax/Nq/qmax API pasir sesuai baris kepadatan.
 
 ## Sinkronisasi antar perangkat (laptop, iPad, HP)
 
