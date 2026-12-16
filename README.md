@@ -25,6 +25,16 @@ Aplikasi ini **satu file statis** (`index.html`). Tidak ada server, tidak perlu 
 - **Koreksi koordinat (13 Des 2026):** di tab Log titik buka *Koreksi koordinat titik*: isi nilai baru dalam Derajat, UTM 47N atau UTM 48N, atau tekan *Geser di peta* lalu seret simbol titik, kemudian *Simpan koordinat*. Data lapisan/SPT/CPT tidak berubah; `coord_raw` mencatat tanggal koreksi dan koordinat tertulis aslinya.
 - **Export:** laporan .html (bisa dicetak ke PDF lewat Ctrl/Cmd+P), data .csv, dan database .json.
 
+## Analisis dan pemeriksaan (tab Analisis)
+
+- Pemeriksaan data per titik dan seluruh database: koordinat di luar Indonesia/WK Rokan, koordinat perkiraan atau kembar, celah/tumpang tindih lapisan, urutan kedalaman, N-SPT di luar 0–100, qc yang kemungkinan masih kg/cm², Rf > 10%, MAT kosong, PI > LL, γ tidak wajar.
+- Kelas situs SNI 1726:2019 dari N rata-rata harmonik 30 m, Vs30 indikatif (Imai & Tonouchi 1982), SE untuk lempung lunak > 3 m, SF untuk gambut > 3 m.
+- SPT terkoreksi: N60 (ER), (N1)60 (Liao & Whitman), φ' Hatanaka & Uchida, Dr Skempton.
+- CPT: Ic dan Qtn Robertson (2009), su = (qt − σv)/Nkt, φ' Kulhawy & Mayne, N60 ekivalen Robertson (2012). Klasifikasi lapisan dari CPT memakai Isbt Robertson (2010).
+- Likuifaksi Idriss & Boulanger (2014) berbasis SPT dan CPT, input PGA_M dan Mw, LPI Iwasaki.
+- Pondasi dangkal: kontrol keruntuhan geser Vesić dan penurunan segera Schmertmann (1978). Tiang: pembanding metode sondir Begemann/Meyerhof (qc·Ap/3 + JHL·K/5).
+- SI terdekat: estimasi IDW di lokasi proyek dengan galat validasi silang leave-one-out.
+
 ## Sinkronisasi antar perangkat (laptop, iPad, HP)
 
 Data aplikasi disimpan per browser (IndexedDB). Agar semua perangkat melihat database yang sama, buka tab **Database** → **Sinkronisasi antar perangkat**:
