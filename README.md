@@ -34,6 +34,9 @@ Aplikasi ini **satu file statis** (`index.html`). Tidak ada server, tidak perlu 
 - Likuifaksi Idriss & Boulanger (2014) berbasis SPT dan CPT, input PGA_M dan Mw, LPI Iwasaki.
 - Pondasi dangkal: kontrol keruntuhan geser Vesić dan penurunan segera Schmertmann (1978). Tiang: pembanding metode sondir Begemann/Meyerhof (qc·Ap/3 + JHL·K/5).
 - SI terdekat: estimasi IDW di lokasi proyek dengan galat validasi silang leave-one-out.
+- Virtual borehole: profil N-SPT prediksi ordinary kriging (variogram eksponensial gabungan, selang 95%) dan lapisan dominan di lokasi proyek; peta sebaran N-SPT atau simpangan baku kriging pada kedalaman terpilih.
+- Pondasi dangkal memakai faktor muka air tanah Cwq/Cwγ AASHTO LRFD 2012 dan menampilkan qR = φb·qn. Kapasitas tiang dibatasi kekuatan struktur (spun pile ACI 543R, bored pile 0,25f'c·Ag).
+- Penampang menampilkan garis elevasi lapisan keras (N ≥ 30).
 
 ## Sinkronisasi antar perangkat (laptop, iPad, HP)
 

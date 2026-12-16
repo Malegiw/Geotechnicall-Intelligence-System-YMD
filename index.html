@@ -445,6 +445,7 @@ ul.reasons li{margin:3px 0}
           <label class="f-dp"><span id="fDL">Diameter tiang D</span> (<span data-ul="dia">m</span>)<input id="fD" data-u="dia" type="number" step="any" value="0.4"></label>
           <label class="f-dp">Panjang tiang rencana L (<span data-ul="len">m</span>)<input id="fL" data-u="len" type="number" step="any" value="15"></label>
           <label class="f-dp">Jarak antar tiang s (× D)<input id="fSx" type="number" step="0.1" min="2" value="3"></label>
+          <label class="f-dp">Mutu beton f'c (MPa)<input id="fFc" type="number" step="1" min="15" placeholder="otomatis: 52 spun / 25 bor" inputmode="decimal"></label>
         </div>
         <div class="grid f-hel" hidden style="margin-top:12px"><label style="grid-column:span 2">Diameter helix (<span data-ul="dia">m</span>, pisahkan koma)<input id="fHx" value="0.25, 0.30, 0.35" inputmode="decimal"></label></div>
         <h3 class="f-drive">Data pemancangan (opsional)</h3>
@@ -719,7 +720,7 @@ function nearest(lat,lon,rad){return ALL().map(inv=>({inv,d:hav(lat,lon,inv.lat,
 function setProj(lat,lon){proj.lat=+lat.toFixed(6);proj.lon=+lon.toFixed(6);const[x,y]=fromLL($('#pSys').value,proj.lat,proj.lon);$('#pLat').value=x;$('#pLon').value=y;refresh()}
 function drawNear(){const rs=nearest(proj.lat,proj.lon,+$('#pRad').value||5);
  $('#near').innerHTML=rs.length?rs.slice(0,15).map((r,i)=>{const s=summary(r.inv);return`<li><span class="mk ${r.inv.type==='CPT'?'cpt':''}" style="display:inline-block"></span><div><a href="#log" data-id="${esc(r.inv.id)}"><b>${esc(r.inv.id)}</b></a> · ${esc(r.inv.project)}<br><span class="note">Kedalaman ${f(r.inv.depth)} m · tanah lunak ${f(s.soft)} m · N≥30 pada ${s.hard!=null?f(s.hard)+' m':'–'}</span></div><span class="d">${f(r.d,2)} km ${brg(proj.lat,proj.lon,r.inv.lat,r.inv.lon)}</span></li>`}).join(''):'<li>Tidak ada data SI dalam radius ini. Perbesar radius. Data di luar radius tetap memerlukan penyelidikan tanah baru.</li>';
- {const h=document.getElementById('idwOut')||(()=>{const d=document.createElement('div');d.id='idwOut';$('#near').before(d);return d})();h.innerHTML=rs.length>1?idwHtml():''}
+ {const h=document.getElementById('idwOut')||(()=>{const d=document.createElement('div');d.id='idwOut';$('#near').before(d);return d})();h.innerHTML=rs.length>1?vbHtml()+idwHtml():'';vbBind()}
  $('#near').querySelectorAll('[data-id]').forEach(a=>a.onclick=e=>{e.preventDefault();active=a.dataset.id;const x=byId(active);map.setView([x.lat,x.lon],18);go('log');refresh()})}
 $('#go').onclick=()=>{proj.name=$('#pName').value;const ll=toLL($('#pSys').value,$('#pLat').value,$('#pLon').value);if(!ll||ll[0]<-11||ll[0]>7||ll[1]<94||ll[1]>142){alertMsg('#near','Koordinat tidak valid atau di luar Indonesia. Cek sistem koordinat yang dipilih.');return}setProj(ll[0],ll[1]);map.setView([proj.lat,proj.lon],13)};
 $('#pRad').onchange=refresh;$('#pName').onchange=()=>{proj.name=$('#pName').value};
@@ -750,6 +751,7 @@ function sectionSvg(ids){
   const th=Y((ab+bb)/2)-Y((at+bt)/2);lbl.push({k,th,x:(x1+x2)/2,y:(Y(at)+Y(bt)+Y(ab)+Y(bb))/4})}});
  const done=new Set();lbl.sort((a,b)=>b.th-a.th).forEach(l=>{if(done.has(l.k)||l.th<16)return;done.add(l.k);s+=`<text x="${l.x}" y="${l.y+4}" font-size="12.5" font-weight="600" text-anchor="middle" fill="#0b0d12" paint-order="stroke" stroke="#ffffffcc" stroke-width="3">${esc(U[l.k][0])}</text>`});
  s+=`<polyline fill="none" stroke="#1e88e5" stroke-width="1.6" stroke-dasharray="7 4" points="${cols.map((c,i)=>X(ch[i])+','+Y(c.inv.elev-(c.inv.gwl??0))).join(' ')}"/>`;
+ {const hp=cols.map((c,i)=>{const h=summary(c.inv).hard;return h!=null?[X(ch[i]),Y(c.inv.elev-h)]:null});let seg=[];const flush=()=>{if(seg.length>1)s+=`<polyline fill="none" stroke="#d6336c" stroke-width="2" stroke-dasharray="2 3" points="${seg.map(p=>p.join(',')).join(' ')}"/>`;seg=[]};hp.forEach(p=>{if(p)seg.push(p);else flush()});flush();hp.forEach(p=>{if(p)s+=`<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="#d6336c"/>`})}
  cols.forEach((c,i)=>{const x=X(ch[i]),inv=c.inv;s+=`<rect x="${x-5}" y="${Y(inv.elev)}" width="10" height="${Y(c.base)-Y(inv.elev)}" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.2"/>`;
   s+=`<text x="${x}" y="${Y(inv.elev)-16}" font-size="12.5" font-weight="600" text-anchor="middle" fill="var(--ink)">${esc(inv.id)}</text><text x="${x}" y="${Y(inv.elev)-4}" font-size="10.5" text-anchor="middle" fill="var(--mut)">+${f(inv.elev)} m</text>`;
   if(inv.spt&&inv.spt.length)inv.spt.forEach(p=>{s+=`<text x="${x+8}" y="${Y(inv.elev-p.d)+4}" font-size="10" fill="var(--ink)">${p.n>=50?'50+':p.n}</text>`});
@@ -757,7 +759,7 @@ function sectionSvg(ids){
   s+=`<text x="${x}" y="${H-22}" font-size="11" text-anchor="middle" fill="var(--mut)">${(ch[i]/1000).toFixed(2)} km</text>`});
  s+=`<text x="${W-mr+4}" y="${H-22}" font-size="11" fill="var(--mut)">jarak</text></svg>`;
  return s}
-function drawSec(){$('#secOut').innerHTML=sectionSvg(sel)+`<div class="row note" style="margin-top:8px;gap:14px">${ORDER.filter(k=>k!=='UN').map(k=>`<span><span style="display:inline-block;width:12px;height:12px;background:${U[k][1]};vertical-align:-2px;margin-inline-end:4px;border:1px solid #0003"></span>${U[k][0]}</span>`).join('')}<span style="color:#1e88e5">– – Muka air tanah</span><span>Angka di samping kolom: N-SPT · garis biru: qc CPT</span></div>`}
+function drawSec(){$('#secOut').innerHTML=sectionSvg(sel)+`<div class="row note" style="margin-top:8px;gap:14px">${ORDER.filter(k=>k!=='UN').map(k=>`<span><span style="display:inline-block;width:12px;height:12px;background:${U[k][1]};vertical-align:-2px;margin-inline-end:4px;border:1px solid #0003"></span>${U[k][0]}</span>`).join('')}<span style="color:#1e88e5">– – Muka air tanah</span><span style="color:#d6336c">··· Elevasi lapisan keras (N ≥ 30)</span><span>Angka di samping kolom: N-SPT · garis biru: qc CPT</span></div>`}
 
 /* ---------- tab: compare ---------- */
 function drawCmp(){const invs=sel.map(byId).filter(Boolean);const el=$('#cmpOut');if(!invs.length){el.innerHTML='<p class="rec">Pilih titik di peta untuk dibandingkan.</p>';return}
@@ -804,13 +806,17 @@ function calcFound(inv,o){
  /* API RP2GEO (pasir) berdasarkan kepadatan dari N-SPT: [delta, fmax kPa, Nq, qmax kPa] */
  const apiSand=N=>N<10?[20,47.8,12,2900]:N<30?[25,67,20,4800]:N<50?[30,81.3,40,9600]:[35,95.7,50,12000];
  const hx=helixList(o),FSp=o.pile==='helical'?2:2.5;
+ /* batas kapasitas struktur tiang: spun pile ACI 543R fc = 0,33f'c − 0,27fpe (fpe 5 MPa) pada luas netto; bored pile 0,25f'c·Ag */
+ const tSp=D=>D<=.3?.06:D<=.35?.065:D<=.4?.075:D<=.45?.08:D<=.5?.09:D<=.6?.1:.12,fc=o.fc>0?o.fc:o.pile==='driven'?52:25;
+ const st=o.pile==='driven'?{fc,A:Math.PI/4*(o.D**2-Math.max(0,o.D-2*tSp(o.D))**2),sa:.33*fc-.27*5,t:tSp(o.D)}:o.pile==='bored'?{fc,A:Math.PI/4*o.D**2,sa:.25*fc}:null;
+ const Pst=st?st.sa*1000*st.A:Infinity;
  const pile=Lp=>{let Qs=0,nsf=0,Qb=0;const per=Math.PI*o.D,Ab=Math.PI*o.D*o.D/4;
   if(o.pile==='helical'){/* metode daya dukung individual tiap helix (spasi >= 3D), gesekan shaft diabaikan */
    const hs=hx.length?hx:[.3];let z=Lp;[...hs].reverse().forEach((Dh,i)=>{if(i)z-=3*hs[hs.length-i];if(z<=.5)return;const l=at(z),A=Math.PI*(Dh*Dh-o.D*o.D)/4,sv=sigv(inv,z);let q;
     if(l.code==='PT')q=0;else if(l.coh)q=9*l.su;else{const p=phiOf(l)*Math.PI/180,Nq=Math.exp(Math.PI*Math.tan(p))*Math.tan(Math.PI/4+p/2)**2;q=Math.min(sv*Nq,12000)}
     Qb+=q*Math.max(A,0)});
    for(let y=.125;y<Lp;y+=.25)if(at(y).code==='PT')nsf+=5*per*.25;
-   return{Qs:0,Qb,Qu:Qb,Qa:Qb/FSp,nsf}}
+   return{Qs:0,Qb,Qu:Qb,Qa:Qb/FSp,Qgeo:Qb/FSp,Pst,nsf}}
   for(let z=.125;z<Lp;z+=.25){const l=at(z),sv=sigv(inv,z);let fs;
    if(l.code==='PT'){fs=0;nsf+=5*per*.25}
    else if(l.coh){const a=o.pile==='bored'?.55:Math.min(1,.5*(l.su/sv)**-.5);fs=a*l.su}
@@ -819,7 +825,7 @@ function calcFound(inv,o){
    Qs+=fs*per*.25}
   const lt=at(Lp),Nt=Nz(Lp-1.5,Lp+1.5),svt=sigv(inv,Lp);let qb;
   if(lt.coh)qb=9*lt.su;else if(o.pile==='steel'){const[,,Nq,qm]=apiSand(Nt);qb=Math.min(Nq*svt,qm)}else qb=o.pile==='driven'?Math.min(40*Nt*Lp/o.D,400*Nt):Math.min(57.5*Nt,4300);
-  Qb=qb*Ab;return{Qs,Qb,Qu:Qs+Qb,Qa:(Qs+Qb)/FSp,nsf}};
+  Qb=qb*Ab;return{Qs,Qb,Qu:Qs+Qb,Qa:Math.min((Qs+Qb)/FSp,Pst),Qgeo:(Qs+Qb)/FSp,Pst,nsf}};
  const pl=pile(o.L),curve=[];for(let Lp=Math.min(4,Math.max(1,Math.floor(o.L)));Lp<=Math.max(o.L,inv.depth,4);Lp+=1)curve.push({L:Lp,Qa:pile(Lp).Qa});
  /* verifikasi lapangan */
  const field={};
@@ -852,11 +858,11 @@ function calcFound(inv,o){
  const gSel=o.P>0?opts.find(g=>g.n*g.Eg*pl.Qa>=o.P)||null:null;
  const tip=at(o.L),capT=Math.max(.5,Math.ceil((2*o.D+.1)*20)/20),S=summary(inv);
  const grp={Dsp,sx,s,e,th,opts,sel:gSel,Lr:gSel?gSel.Lr:null,Qg:gSel?gSel.n*gSel.Eg*pl.Qa:null,capT,tip,hard:S.hard,Lmin,Lmax,qper:gSel?o.P/(gSel.n*gSel.Eg):null};
- return{qB,Breq,soft,pl,curve,usePile,why,top6,field,FSp,hx,grp}}
+ return{qB,Breq,soft,pl,curve,usePile,why,top6,field,FSp,hx,grp,st,Pst}}
 const gU=(s,k)=>{const e=$(s);if(e.dataset.si!==undefined&&e.value.trim()!=='')return +e.dataset.si;const v=fnum(e.value);return isFinite(v)?toSI(k,v):NaN};
 function foundInputs(){const P=gU('#fP','force'),Df=gU('#fDf','len'),D=gU('#fD','dia'),Lp=gU('#fL','len'),sv=fnum($('#fBpf').value);
  return{P:P>0?P:0,Df:Df>0?Df:1,FS:fnum($('#fFS').value)||3,pile:$('#fPile').value,D:D>0?D:.4,L:Lp>0?Lp:10,type:$('#fType').value,
- hx:$('#fHx').value,bpf:sv>0?setToBpf(sv):0,E:gU('#fE','energy')||0,eff:fnum($('#fEff').value)||.8,hyd:gU('#fPsi','hyd')||0,tf:gU('#fTf','tfac')||0,T:gU('#fTq','torque')||0,kt:gU('#fKt','kt')||0,drive:$('#fDrv').value,sx:fnum($('#fSx').value)||3,mode:FMODE}}
+ hx:$('#fHx').value,bpf:sv>0?setToBpf(sv):0,E:gU('#fE','energy')||0,eff:fnum($('#fEff').value)||.8,hyd:gU('#fPsi','hyd')||0,tf:gU('#fTf','tfac')||0,T:gU('#fTq','torque')||0,kt:gU('#fKt','kt')||0,drive:$('#fDrv').value,sx:fnum($('#fSx').value)||3,fc:fnum($('#fFc').value)||0,mode:FMODE}}
 function setU(s,k,si){const e=$(s);if(si===''||si==null||!isFinite(si)){e.value='';delete e.dataset.si}else{e.value=rnd4(fromSI(k,si));e.dataset.si=si}}
 function unitLabels(){document.querySelectorAll('[data-ul]').forEach(e=>e.textContent=uu(e.dataset.ul));$('#fBpfL').textContent=FU==='Imperial'?'Pukulan per foot':'Set kalendering';
  $('#fBpf').placeholder=FU==='Imperial'?'mis. 40':'mis. 7,6';$('#fKt').placeholder='otomatis: '+rnd4(fromSI('kt',ktAuto(gU('#fD','dia')||.089)));
@@ -900,13 +906,13 @@ function drawFound(){if(window.UI&&UI.seg)UI.seg($('#fUnit'));const inv=byId($('
  <div class="card"><div class="l">Ukuran telapak (bujur sangkar) untuk P = ${UF('force',o.P)}</div><div class="big">${r.Breq?UF('len',r.Breq)+' × '+UF('len',r.Breq):'> '+UF('len',6)}</div><div class="l">dasar telapak di Df = ${UF('len',o.Df)}</div></div>
  <div class="card"><div class="l">Tekanan kontak</div><div class="big">${qc?UF('press',qc):'–'}</div><div class="l">P / B² ≤ q izin</div></div>
  <div class="card"><div class="l">Tanah kompresibel di zona pengaruh</div><div class="big">${UF('len',r.soft)}</div><div class="l">Df sampai Df + 2B (gambut/lempung lunak)${r.soft>=1?': hitung penurunan konsolidasi':''}</div></div></div>
- ${r.Breq?(()=>{const c=shallowChecks(inv,o,r.Breq);return`<h3>Kontrol tambahan</h3><div class="cards"><div class="card"><div class="l">Keruntuhan geser umum (Vesić 1973), FS ${o.FS}</div><div class="big">${UF('press',c.qa)}</div><div class="l">${esc(c.meth)} · qult ${UF('press',c.qu)} · tekanan kontak ${UF('press',c.q)} ${c.ok?'✓ aman':'✕ melebihi'}</div></div><div class="card"><div class="l">Penurunan segera (Schmertmann 1978)</div><div class="big">${f(c.s0,0)} mm</div><div class="l">${f(c.sT,0)} mm dengan rangkak ${AN.t} tahun (C2 ${f(c.C2,2)}) · ${esc(c.src)}</div></div></div>${!c.ok||c.sT>25?`<div class="disc"><b>Periksa ulang.</b> ${!c.ok?'Tekanan kontak melebihi daya dukung izin keruntuhan geser. ':''}${c.sT>25?'Penurunan perkiraan lebih dari 25 mm (batas umum telapak terpisah). ':''}Perbesar telapak, perdalam Df, atau pertimbangkan pondasi dalam.</div>`:''}`})():''}
+ ${r.Breq?(()=>{const c=shallowChecks(inv,o,r.Breq);return`<h3>Kontrol tambahan</h3><div class="cards"><div class="card"><div class="l">Keruntuhan geser umum (AASHTO LRFD 2012, faktor MAT Cw), FS ${o.FS}</div><div class="big">${UF('press',c.qa)}</div><div class="l">${esc(c.meth)} · qult ${UF('press',c.qu)} · LRFD φb ${f(c.phiB,2)}: qR ${UF('press',c.qR)} · tekanan kontak ${UF('press',c.q)} ${c.ok?'✓ aman':'✕ melebihi'}</div></div><div class="card"><div class="l">Penurunan segera (Schmertmann 1978)</div><div class="big">${f(c.s0,0)} mm</div><div class="l">${f(c.sT,0)} mm dengan rangkak ${AN.t} tahun (C2 ${f(c.C2,2)}) · ${esc(c.src)}</div></div></div>${!c.ok||c.sT>25?`<div class="disc"><b>Periksa ulang.</b> ${!c.ok?'Tekanan kontak melebihi daya dukung izin keruntuhan geser. ':''}${c.sT>25?'Penurunan perkiraan lebih dari 25 mm (batas umum telapak terpisah). ':''}Perbesar telapak, perdalam Df, atau pertimbangkan pondasi dalam.</div>`:''}`})():''}
  <p class="note">Penurunan: q izin granular sudah dibatasi untuk penurunan ±25 mm (Meyerhof-Bowles); dikontrol juga dengan Schmertmann. Penurunan konsolidasi gambut/lempung lunak belum termasuk: hitung dari uji oedometer (Cc, Cα). FS 3 untuk daya dukung pondasi dangkal sesuai SNI 8460:2017.</p>`}
  else{const dsp=o.pile==='helical'?'Ø helix terbesar':'D',sxw=g.sx<(o.pile==='helical'?3:2.5)?`<div class="disc"><b>Jarak tiang terlalu rapat.</b> Minimum ${o.pile==='helical'?'3':'2,5'} × ${dsp} (umumnya 3 × ${dsp}).</div>`:'';
   const tipSoft=g.tip.code==='PT'||g.tip.code==='CLs',cap=gs?capSvg(gs,g):'';
   const rows=g.opts.map(x=>{const cur=gs&&x.n===gs.n;return`<tr${cur?' style="background:var(--accent-subtle)"':''}><td>${esc(x.lbl)}${cur?' ✓':''}</td><td class="n">${f(x.Eg,2)}</td><td class="n">${x.Lr!=null?UF('len',x.Lr):'> '+UF('len',g.Lmax)}</td><td class="n">${UF('len',x.Bx)} × ${UF('len',x.By)}</td><td>${x.Lr!=null?`<button class="sm" data-useL="${x.Lr}">Pakai L</button>`:''}</td></tr>`}).join('');
   body=`${sxw}<div class="cards">
- <div class="card"><div class="l">Kapasitas izin tiang tunggal · ${esc(PILE[o.pile])} ${hel?`shaft Ø${UF('dia',o.D)}, helix ${(r.hx.length?r.hx:[.3]).map(x=>'Ø'+UF('dia',x)).join(' / ')}`:`Ø${UF('dia',o.D)}`}, L = ${UF('len',o.L)}</div><div class="big">${UF('force',r.pl.Qa)}</div><div class="l">${hel?`Σ helix ${UF('force',r.pl.Qb)} (individual bearing), FS 2`:`Qs ${UF('force',r.pl.Qs)} + Qb ${UF('force',r.pl.Qb)}, FS 2,5`}</div></div>
+ <div class="card"><div class="l">Kapasitas izin tiang tunggal · ${esc(PILE[o.pile])} ${hel?`shaft Ø${UF('dia',o.D)}, helix ${(r.hx.length?r.hx:[.3]).map(x=>'Ø'+UF('dia',x)).join(' / ')}`:`Ø${UF('dia',o.D)}`}, L = ${UF('len',o.L)}</div><div class="big">${UF('force',r.pl.Qa)}</div><div class="l">${hel?`Σ helix ${UF('force',r.pl.Qb)} (individual bearing), FS 2`:`Qs ${UF('force',r.pl.Qs)} + Qb ${UF('force',r.pl.Qb)}, FS 2,5 (SNI 8460:2017)`}${r.st?` · batas struktur ${UF('force',r.Pst)} (f'c ${f(r.st.fc,0)} MPa${r.st.t?`, tebal dinding ${f(r.st.t*1000,0)} mm`:''})${r.pl.Qgeo>r.Pst?' <b>menentukan</b>':''}`:''}</div></div>
  <div class="card"><div class="l">Jumlah tiang per kolom (P = ${UF('force',o.P)})</div><div class="big">${gs?gs.n:'> 25'}</div><div class="l">${gs?`${esc(gs.lbl)}, efisiensi grup Eg = ${f(gs.Eg,2)} (Converse-Labarre) · Q grup ${UF('force',g.Qg)}`:'perpanjang atau perbesar tiang'}</div></div>
  <div class="card"><div class="l">Kedalaman ujung tiang perlu (untuk ${gs?gs.n:'–'} tiang)</div><div class="big">${g.Lr!=null?UF('len',g.Lr):'–'}</div><div class="l">${g.Lr!=null?`dari muka tanah · embedment di bawah pile cap ${UF('len',Math.max(0,g.Lr-o.Df))} · kebutuhan per tiang ${UF('force',g.qper)}`:'tidak tercapai sampai kedalaman investigasi'}</div></div>
  <div class="card"><div class="l">Jarak antar tiang (as ke as)</div><div class="big">${UF('len',g.s)}</div><div class="l">${f(g.sx,1)} × ${dsp} (min 2,5–3 × ${dsp}) · as tiang ke tepi pile cap ${UF('len',g.e)}</div></div>
@@ -922,8 +928,8 @@ function drawFound(){if(window.UI&&UI.seg)UI.seg($('#fUnit'));const inv=byId($('
  ${cv}${fieldHtml}`}
  $('#fOut').innerHTML=head+body;
  $('#fOut').querySelectorAll('[data-useL]').forEach(b=>b.onclick=()=>{setU('#fL','len',+b.dataset.usel);drawFound()});
- $('#fOut').insertAdjacentHTML('beforeend',`<p class="note">Metode: dangkal kohesif Skempton (Nc ≤ 9, su), granular Meyerhof-Bowles berbasis N-SPT untuk penurunan 25 mm. Tiang: selimut kohesif metode α (API untuk pancang dan pipa baja, 0,55 untuk bor), selimut granular Meyerhof 2N kPa (pancang), β O'Neill-Reese (bor), atau API RP2GEO K = 0,8, δ dan batas per kepadatan (pipa baja, ujung dianggap plugged); ujung 9su, Meyerhof 40N·L/D ≤ 400N (pancang), 57,5N ≤ 4300 kPa (bor), Nq·σ'v dengan batas API (pipa baja). Helical: individual bearing tiap helix (9su atau σ'v·Nq), spasi ≥ 3D, gesekan shaft diabaikan, FS 2. Data lapangan: FHWA modified Gates Ru = 1,75√Ed·log(10Nb) − 100 kips (FS 3,5) dan ENR sebagai pembanding; helical T = tekanan hidrolik × faktor torsi drive head (torsi maks ÷ tekanan maks dari brosur, dianggap linear), Qu = Kt·T (ICC-ES AC358, Kt 10/9/7/6 ft⁻¹ untuk shaft 1,75"/2,875"/3,5"/4,5", di atasnya Perko 22/d^0,92). Perhitungan internal dalam SI, satuan lain hanya tampilan. Efisiensi grup Converse-Labarre Eg = 1 − θ[(n−1)m + (m−1)n]/(90mn), θ = atan(D/s) (susunan segitiga didekati 2 × 2). Belum termasuk penurunan kelompok, beban lateral, likuifaksi, negative skin friction dan tekuk shaft helical.</p>`)}
-['#fRef','#fType','#fP','#fDf','#fFS','#fPile','#fD','#fL','#fHx','#fBpf','#fE','#fEff','#fPsi','#fTf','#fTq','#fKt'].forEach(s=>$(s).addEventListener('input',drawFound));
+ $('#fOut').insertAdjacentHTML('beforeend',`<p class="note">Metode: dangkal kohesif Skempton (Nc ≤ 9, su), granular Meyerhof-Bowles berbasis N-SPT untuk penurunan 25 mm. Tiang: selimut kohesif metode α (API untuk pancang dan pipa baja, 0,55 untuk bor), selimut granular Meyerhof 2N kPa (pancang), β O'Neill-Reese (bor), atau API RP2GEO K = 0,8, δ dan batas per kepadatan (pipa baja, ujung dianggap plugged); ujung 9su, Meyerhof 40N·L/D ≤ 400N (pancang), 57,5N ≤ 4300 kPa (bor), Nq·σ'v dengan batas API (pipa baja). Helical: individual bearing tiap helix (9su atau σ'v·Nq), spasi ≥ 3D, gesekan shaft diabaikan, FS 2. Data lapangan: FHWA modified Gates Ru = 1,75√Ed·log(10Nb) − 100 kips (FS 3,5) dan ENR sebagai pembanding; helical T = tekanan hidrolik × faktor torsi drive head (torsi maks ÷ tekanan maks dari brosur, dianggap linear), Qu = Kt·T (ICC-ES AC358, Kt 10/9/7/6 ft⁻¹ untuk shaft 1,75"/2,875"/3,5"/4,5", di atasnya Perko 22/d^0,92). Perhitungan internal dalam SI, satuan lain hanya tampilan. Efisiensi grup Converse-Labarre Eg = 1 − θ[(n−1)m + (m−1)n]/(90mn), θ = atan(D/s) (susunan segitiga didekati 2 × 2). Kapasitas izin dibatasi kekuatan struktur tiang: spun pile (0,33f'c − 0,27fpe)·A netto, fpe 5 MPa, tebal dinding tipikal per diameter (ACI 543R); bored pile 0,25f'c·Ag. Untuk spun pile pakai tabel kapasitas pabrikan bila tersedia. Belum termasuk penurunan kelompok, beban lateral, likuifaksi, negative skin friction dan tekuk shaft helical.</p>`)}
+['#fRef','#fType','#fP','#fDf','#fFS','#fPile','#fD','#fL','#fHx','#fFc','#fBpf','#fE','#fEff','#fPsi','#fTf','#fTq','#fKt'].forEach(s=>$(s).addEventListener('input',drawFound));
 $('#fPile').addEventListener('change',()=>{foundVis();drawFound()});$('#fSx').addEventListener('input',drawFound);
 $('#fMode').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{FMODE=b.dataset.v;store.set('gis-fmode',FMODE);drawFound()}));$('#fD').addEventListener('input',unitLabels);document.querySelectorAll('#t-pondasi [data-u]').forEach(e=>e.addEventListener('input',()=>{delete e.dataset.si},true));
 $('#fDrv').innerHTML=Object.entries(DRIVES).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join('');
@@ -1387,15 +1393,17 @@ $('#aRef').addEventListener('change',()=>{active=$('#aRef').value;drawAn()});
 function qcAt(inv,a,b){const p=(inv.cpt||[]).filter(p=>p.d>=a&&p.d<=b);return p.length?avg(p.map(p=>p.qc)):NaN}
 /* kontrol keruntuhan geser umum (Vesić 1973) dan penurunan segera Schmertmann (1978), telapak bujur sangkar */
 function shallowChecks(inv,o,B){const L=dLayers(inv),at=z=>L.find(l=>z>=l.top&&z<l.bot)||L.at(-1),Df=o.Df,l=at(Df+B/2),q0=sigv(inv,Df),gw=inv.gwl??1;
- const gEff=gw<=Df?l.g-9.81:gw>=Df+B?l.g:(l.g-9.81)+(gw-Df)/B*9.81;let qu,meth;
- if(l.coh){qu=5.14*l.su*(1+.195)*(1+.4*Math.min(Df/B,1))+svTot(inv,Df);meth=`φ = 0, su ${f(l.su,0)} kPa`}
- else{const p=(l.phi||30)*Math.PI/180,t=Math.tan(p),Nq=Math.exp(Math.PI*t)*Math.tan(Math.PI/4+p/2)**2,Ng=2*(Nq+1)*t,dq=1+2*t*(1-Math.sin(p))**2*Math.min(Df/B,1);
-  qu=q0*Nq*(1+t)*dq+.5*gEff*B*Ng*.6;meth=`φ' ${f(l.phi||30,1)}°, Nq ${f(Nq,1)}, Nγ ${f(Ng,1)}`}
+ /* AASHTO LRFD 2012 ps. 10.6.3.1.2a: faktor muka air tanah Cwq, Cwγ (interpolasi linier) */
+ const Cwq=gw>=Df?1:.5+.5*Math.max(gw,0)/Df,Cwg=gw<=Df?.5:gw>=1.5*B+Df?1:.5+.5*(gw-Df)/(1.5*B),gT=l.g,qT=svTot(inv,Df);let qu,meth;
+ if(l.coh){qu=5.14*l.su*1.2*(1+.4*Math.min(Df/B,1))+qT*Cwq;meth=`φ = 0, su ${f(l.su,0)} kPa, Nc 5,14 · sc 1,2`}
+ else{const p=(l.phi||30)*Math.PI/180,t=Math.tan(p),Nq=Math.exp(Math.PI*t)*Math.tan(Math.PI/4+p/2)**2,Ng=2*(Nq+1)*t,r=Df/B,dq=1+2*t*(1-Math.sin(p))**2*(r<=1?r:Math.atan(r));
+  qu=gT*Df*Nq*(1+t)*dq*Cwq+.5*gT*B*Ng*.6*Cwg;meth=`φ' ${f(l.phi||30,1)}°, Nq ${f(Nq,1)}, Nγ ${f(Ng,1)}, Cwq ${f(Cwq,2)}, Cwγ ${f(Cwg,2)}`}
+ const phiB=l.coh?.5:.45;
  const qa=qu/o.FS,q=o.P/(B*B),dq=Math.max(q-svTot(inv,Df),0),zp=Df+B/2,Izp=.5+.1*Math.sqrt(dq/Math.max(sigv(inv,zp),1));let sum=0,src=new Set();
  for(let z=.05;z<2*B;z+=.1){const Iz=z<=B/2?.1+(Izp-.1)*z/(B/2):Izp*(2*B-z)/(1.5*B),y=Df+z,ly=at(y),qc=qcAt(inv,y-.25,y+.25);let E;
   if(ly.coh){E=Math.max(250*(ly.su||10),500);src.add('Eu ≈ 250·su (lempung)')}else if(isFinite(qc)){E=2.5*qc*1000;src.add('Es = 2,5·qc')}else{E=500*(ly.N*AN.er/60+15);src.add('Es = 500(N60 + 15) kPa')}sum+=Iz/E*.1}
  const C1=Math.max(.5,1-.5*q0/Math.max(dq,1e-6)),C2=1+.2*Math.log10(AN.t/.1),s0=C1*dq*sum*1000;
- return{qu,qa,meth,q,ok:q<=qa,s0,sT:s0*C2,C2,src:[...src].join(', ')}}
+ return{qu,qa,meth,q,ok:q<=qa,s0,sT:s0*C2,C2,src:[...src].join(', '),phiB,qR:phiB*qu}}
 /* tiang dari sondir: metode Begemann/Meyerhof yang umum di Indonesia, Qa = qc·Ap/3 + JHL·K/5 */
 function cptPile(inv,o){if(!inv.cpt||!inv.cpt.length||o.pile==='helical')return null;const Lp=o.L,D=o.D,qc=qcAt(inv,Lp-8*D,Lp+4*D);if(!isFinite(qc))return null;
  const C=[...inv.cpt].sort((a,b)=>a.d-b.d);let jhl=0,prev=0;C.forEach(p=>{if(p.d<=Lp){jhl+=(p.fs||0)*(p.d-prev);prev=p.d}});
@@ -1411,6 +1419,63 @@ function idwEst(lat,lon,rad){const rs=nearest(lat,lon,rad).filter(r=>r.inv.depth
 function idwHtml(){const R=idwEst(proj.lat,proj.lon,+$('#pRad').value||5);if(!R)return'<p class="note">Estimasi spasial butuh minimal 2 titik dalam radius.</p>';
  return`<h3>Estimasi di lokasi proyek (IDW, pangkat 2)</h3><div class="cards">${R.filter(r=>r.v!=null).map(r=>`<div class="card"><div class="l">${esc(r.lbl)}</div><div class="big">${f(r.v,1)}${r.u?' '+r.u:''}</div><div class="l">${r.n} titik, rentang ${f(r.mn,1)}–${f(r.mx,1)}${r.rmse!=null?` · galat validasi silang ±${f(r.rmse,1)}`:''} · titik terdekat ${f(r.dmin,2)} km</div></div>`).join('')}</div>
  <p class="note">Interpolasi jarak terbalik dari titik dalam radius; galat validasi silang = RMSE leave-one-out. ${R[0]&&R[0].dmin>2?'<b>Titik terdekat > 2 km: hasil spasial berketidakpastian tinggi.</b> ':''}Hanya untuk screening; lapisan keras yang tidak tercapai tidak ikut dirata-rata.</p>`}
+
+/* ---------- geostatistik: ordinary kriging N-SPT per kedalaman, virtual borehole, peta sebaran ---------- */
+function nAtDepth(inv,z){const p=nProf(inv);if(!p.length)return null;const s=[...p].sort((a,b)=>a.d-b.d);if(z<s[0].d-.75||z>s.at(-1).d+.75)return null;if(z<=s[0].d)return Math.min(s[0].n,60);if(z>=s.at(-1).d)return Math.min(s.at(-1).n,60);
+ for(let i=1;i<s.length;i++)if(z<=s[i].d){const t=(z-s[i-1].d)/(s[i].d-s[i-1].d||1);return Math.min(60,s[i-1].n+t*(s[i].n-s[i-1].n))}return null}
+function kgXY(lat0,lon0){const kx=111.32*Math.cos(lat0*Math.PI/180),ky=110.57;return(la,lo)=>[(lo-lon0)*kx,(la-lat0)*ky]}
+const vgExp=(h,m)=>h<=0?0:m.c0+m.c*(1-Math.exp(-3*h/m.a));
+/* variogram eksponensial gabungan semua kedalaman, fit kuadrat terkecil berbobot jumlah pasangan */
+function fitVariogram(invs,zs,xy){const P=invs.map(v=>xy(v.lat,v.lon)),pr=[],vals=[];
+ zs.forEach(z=>{const v=invs.map(inv=>nAtDepth(inv,z));const ok=v.filter(x=>x!=null);if(ok.length>1){const m=avg(ok);ok.forEach(x=>vals.push(x-m))}
+  for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++)if(v[i]!=null&&v[j]!=null)pr.push([Math.hypot(P[i][0]-P[j][0],P[i][1]-P[j][1]),.5*(v[i]-v[j])**2])});
+ const sill=Math.max(vals.length?avg(vals.map(x=>x*x)):25,1);if(pr.length<3)return{c0:.2*sill,c:.8*sill,a:1,sill,np:pr.length,fit:false};
+ pr.sort((a,b)=>a[0]-b[0]);const nb=Math.min(8,Math.max(3,Math.floor(pr.length/4))),bins=[];for(let b=0;b<nb;b++){const s=pr.slice(Math.floor(b*pr.length/nb),Math.floor((b+1)*pr.length/nb));if(s.length)bins.push({h:avg(s.map(p=>p[0])),g:avg(s.map(p=>p[1])),n:s.length})}
+ const hmax=Math.max(pr.at(-1)[0],.05),nn=P.map((p,i)=>Math.min(...P.filter((_,j)=>j!==i).map(q=>Math.hypot(p[0]-q[0],p[1]-q[1])))).sort((a,b)=>a-b),amin=Math.max(.02,1.5*nn[Math.floor(nn.length/2)]);let best=null;
+ for(let k=0;k<40;k++){const a=amin*Math.pow(Math.max(hmax*3/amin,1.01),k/39);for(let r=0;r<=.7;r+=.05){const m={c0:r*sill,c:(1-r)*sill,a};const e=bins.reduce((s,b)=>s+b.n*(vgExp(b.h,m)-b.g)**2,0);if(!best||e<best.e)best={...m,e}}}
+ return{c0:best.c0,c:best.c,a:best.a,sill,np:pr.length,fit:true,bins,amin}}
+function solve(A,b){const n=b.length,M=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(M[r][i])>Math.abs(M[p][i]))p=r;[M[i],M[p]]=[M[p],M[i]];if(Math.abs(M[i][i])<1e-12)M[i][i]=1e-12;for(let r=0;r<n;r++){if(r===i)continue;const fct=M[r][i]/M[i][i];for(let c=i;c<=n;c++)M[r][c]-=fct*M[i][c]}}return M.map((r,i)=>r[n]/r[i])}
+function okrige(pts,x,y,m){const n=pts.length;if(!n)return null;if(n===1)return{v:pts[0].v,s2:vgExp(Math.hypot(pts[0].x-x,pts[0].y-y),m)*2,w:[1]};
+ const A=[],b=[];for(let i=0;i<n;i++){A.push([...pts.map(q=>vgExp(Math.hypot(pts[i].x-q.x,pts[i].y-q.y),m)),1]);b.push(vgExp(Math.hypot(pts[i].x-x,pts[i].y-y),m))}A.push([...pts.map(()=>1),0]);b.push(1);
+ const s=solve(A,b),w=s.slice(0,n);return{v:w.reduce((a,wi,i)=>a+wi*pts[i].v,0),s2:Math.max(0,w.reduce((a,wi,i)=>a+wi*b[i],0)+s[n]),w}}
+function krigSet(lat,lon,rad){const rs=nearest(lat,lon,rad).filter(r=>nProf(r.inv).length).slice(0,12);if(rs.length<2)return null;
+ const invs=rs.map(r=>r.inv),zmax=Math.min(40,Math.max(...invs.map(v=>Math.max(...nProf(v).map(p=>p.d))))),zs=[];for(let z=1;z<=zmax+1e-6;z+=.5)zs.push(+z.toFixed(2));
+ const xy=kgXY(lat,lon);return{invs,zs,xy,m:fitVariogram(invs,zs,xy),dmin:rs[0].d}}
+function virtualBH(lat,lon,rad){const K=krigSet(lat,lon,rad);if(!K)return null;const{invs,zs,xy,m}=K,P=invs.map(v=>xy(v.lat,v.lon)),[x0,y0]=xy(lat,lon);
+ const prof=zs.map(z=>{const pts=[];invs.forEach((inv,i)=>{const v=nAtDepth(inv,z);if(v!=null)pts.push({x:P[i][0],y:P[i][1],v,inv})});if(!pts.length)return null;
+  const k=okrige(pts,x0,y0,m),sd=Math.sqrt(k.s2),vote={};pts.forEach((p,i)=>{const c=unitOf(codeAt(p.inv,z)),w=Math.max(k.w[i]??0,0)+1e-6;vote[c]=(vote[c]||0)+w});
+  const code=Object.entries(vote).sort((a,b)=>b[1]-a[1])[0][0];return{d:z,n:clamp(k.v,0,60),sd,lo:Math.max(0,k.v-1.96*sd),hi:k.v+1.96*sd,np:pts.length,code}}).filter(Boolean);
+ const lay=[];prof.forEach((p,i)=>{const top=i?(prof[i-1].d+p.d)/2:0,l=lay.at(-1);if(l&&l.code===p.code)l.bot=p.d+.25;else lay.push({top,bot:p.d+.25,code:p.code})});
+ const hard=prof.find((p,i)=>p.n>=30&&(prof[i+1]?.n??30)>=30),ref=prof.find(p=>p.n>=50);return{...K,prof,lay,hard:hard?hard.d:null,ref:ref?ref.d:null}}
+function vbSvg(vb){const dm=Math.max(10,Math.ceil(vb.prof.at(-1).d/5)*5),H=Math.max(380,Math.min(640,dm*18)),y=DY(dm,H);
+ const inv={id:'Virtual',depth:dm,gwl:null,layers:vb.lay.map(l=>({...l,desc:''})),spt:[],cpt:[],lab:[]};
+ let s=stratSvg({...inv,layers:inv.layers},dm,H);
+ const x0=30,x1=190,x=v=>x0+clamp(v,0,60)/60*(x1-x0);let p=`<svg viewBox="0 0 200 ${H}" role="img" aria-label="N-SPT prediksi kriging"><text x="${x0}" y="14" font-size="12" font-weight="600" fill="var(--ink)">N-SPT prediksi (OK)</text>`+depthAxis(dm,H,x0,x1);
+ [0,10,20,30,40,50,60].forEach(t=>{p+=`<line x1="${x(t)}" x2="${x(t)}" y1="26" y2="${H-10}" stroke="var(--line)" stroke-width=".7"/><text x="${x(t)}" y="${H}" font-size="10" text-anchor="middle" fill="var(--mut)">${t}</text>`});
+ p+=`<path d="M${vb.prof.map(q=>x(q.hi).toFixed(1)+' '+y(q.d).toFixed(1)).join('L')}L${[...vb.prof].reverse().map(q=>x(q.lo).toFixed(1)+' '+y(q.d).toFixed(1)).join('L')}Z" fill="#d6336c" fill-opacity=".15" stroke="none"/>`;
+ p+=`<polyline fill="none" stroke="#d6336c" stroke-width="1.8" points="${vb.prof.map(q=>x(q.n).toFixed(1)+','+y(q.d).toFixed(1)).join(' ')}"/>`;
+ [10,30].forEach(t=>p+=`<line x1="${x(t)}" x2="${x(t)}" y1="26" y2="${H-10}" stroke="#e2581f" stroke-dasharray="3 3" stroke-width=".8"/>`);
+ return[s,p+'</svg>']}
+function vbHtml(){const vb=virtualBH(proj.lat,proj.lon,+$('#pRad').value||5);if(!vb)return'<p class="note">Virtual borehole butuh minimal 2 titik dengan data SPT/CPT dalam radius.</p>';
+ const m=vb.m,cls=n=>n<10?'lunak/lepas':n<=30?'sedang':'padat/keras';
+ return`<h3>Virtual borehole di lokasi proyek (ordinary kriging)</h3><div class="cards"><div class="card"><div class="l">Lapisan keras N ≥ 30 (prediksi)</div><div class="big">${vb.hard!=null?f(vb.hard,1)+' m':'tidak tercapai'}</div><div class="l">refusal N ≥ 50: ${vb.ref!=null?f(vb.ref,1)+' m':'–'}</div></div><div class="card"><div class="l">Variogram eksponensial</div><div class="big">a ${f(m.a*1000,0)} m</div><div class="l">nugget ${f(m.c0,1)}, sill ${f(m.c0+m.c,1)} · ${m.np} pasangan${m.fit?(m.a<=m.amin*1.01?' · range di batas minimum (1,5 × jarak antar titik), data sangat bervariasi':''):' (default, data kurang)'}</div></div><div class="card"><div class="l">Data pendukung</div><div class="big">${vb.invs.length} titik</div><div class="l">terdekat ${f(vb.dmin,2)} km · ${esc(vb.invs.map(v=>v.id).join(', '))}</div></div></div>
+ <div class="plots">${vbSvg(vb).join('')}</div>
+ <p class="note">Garis merah: N prediksi, pita: selang 95% (± 1,96σ kriging). Garis oranye: batas N 10 dan 30. Lapisan dipilih dari jenis tanah titik di sekitarnya yang berbobot kriging terbesar. N dibatasi 60, CPT dikonversi ke N60 ekivalen. Hanya untuk screening, bukan pengganti boring.</p>
+ <details class="section" style="padding:10px 14px"><summary style="cursor:pointer;font-weight:500">Tabel prediksi per kedalaman</summary><div class="scroll"><table><thead><tr><th class="n">z (m)</th><th class="n">N</th><th class="n">σ</th><th class="n">95%</th><th>Konsistensi</th><th>Lapisan</th><th class="n">Titik</th></tr></thead><tbody>${vb.prof.filter(p=>Math.abs(p.d*2-Math.round(p.d*2))<1e-6&&p.d%1===0).map(p=>`<tr><td class="n">${f(p.d,1)}</td><td class="n">${f(p.n,1)}</td><td class="n">${f(p.sd,1)}</td><td class="n">${f(p.lo,0)}–${f(p.hi,0)}</td><td>${cls(p.n)}</td><td>${esc(U[p.code][0])}</td><td class="n">${p.np}</td></tr>`).join('')}</tbody></table></div></details>
+ <h3>Peta sebaran N-SPT (kriging)</h3><div class="row" style="align-items:flex-end"><label>Kedalaman (m)<input id="kgZ" type="number" step="0.5" min="0.5" value="${KG.z}" style="max-width:110px;display:block"></label><label>Tampilkan<select id="kgM" style="display:block"><option value="n"${KG.mode==='n'?' selected':''}>N-SPT prediksi</option><option value="sd"${KG.mode==='sd'?' selected':''}>Simpangan baku (ketidakpastian)</option></select></label><button id="kgGo" type="button">Tampilkan di peta</button><button id="kgOff" type="button" class="sm">Sembunyikan</button><span class="note" id="kgMsg"></span></div>
+ <p class="note">Warna N: merah < 10 (lunak/lepas), hijau 10–30 (sedang), biru > 30 (padat/keras). Ketidakpastian: makin gelap makin tidak pasti.</p>`}
+const KG={z:3,mode:'n',layer:null};
+function kgMap(){const z=+$('#kgZ').value||3,mode=$('#kgM').value;KG.z=z;KG.mode=mode;const K=krigSet(proj.lat,proj.lon,+$('#pRad').value||5);if(KG.layer){map.removeLayer(KG.layer);KG.layer=null}
+ if(!K){$('#kgMsg').textContent='Data kurang.';return}const pts=[];K.invs.forEach(inv=>{const v=nAtDepth(inv,z);if(v!=null){const[x,y]=K.xy(inv.lat,inv.lon);pts.push({x,y,v})}});
+ if(pts.length<2){$('#kgMsg').textContent=`Hanya ${pts.length} titik punya data pada ${z} m.`;return}
+ const las=K.invs.map(v=>v.lat),los=K.invs.map(v=>v.lon),pad=Math.max(.002,(Math.max(...las)-Math.min(...las))*.25,(Math.max(...los)-Math.min(...los))*.25);
+ const S=Math.min(...las)-pad,Nn=Math.max(...las)+pad,Wl=Math.min(...los)-pad,E=Math.max(...los)+pad,G=60,cv=document.createElement('canvas');cv.width=G;cv.height=G;const cx=cv.getContext('2d'),gr=[];
+ for(let i=0;i<G;i++)for(let j=0;j<G;j++){const la=Nn-(i+.5)/G*(Nn-S),lo=Wl+(j+.5)/G*(E-Wl),[x,y]=K.xy(la,lo),k=okrige(pts,x,y,K.m);gr.push([i,j,k.v,Math.sqrt(k.s2)])}
+ const sds=gr.map(g=>g[3]),s0=Math.min(...sds),s1=Math.max(...sds),ns=gr.map(g=>g[2]);
+ gr.forEach(([i,j,n,sd])=>{if(mode==='n'){const c=n<10?[239,68,68]:n<=30?[34,197,94]:[37,99,235];cx.fillStyle=`rgba(${c},${.35+.4*Math.min(1,Math.abs(n-20)/30)})`}else{const t=s1-s0>1e-6?(sd-s0)/(s1-s0):1;cx.fillStyle=`rgba(80,40,120,${.1+.75*t})`}cx.fillRect(j,i,1,1)});
+ KG.layer=L.imageOverlay(cv.toDataURL(),[[S,Wl],[Nn,E]],{opacity:.6,interactive:false}).addTo(map);KG.layer.getElement&&KG.layer.getElement()&&(KG.layer.getElement().style.imageRendering='pixelated');
+ map.fitBounds([[S,Wl],[Nn,E]]);$('#kgMsg').textContent=`${pts.length} titik pada ${z} m · N ${f(Math.min(...ns),0)}–${f(Math.max(...ns),0)} · σ ${f(s0,1)}–${f(s1,1)}`}
+function vbBind(){const g=$('#kgGo');if(!g)return;g.onclick=kgMap;$('#kgOff').onclick=()=>{if(KG.layer){map.removeLayer(KG.layer);KG.layer=null}$('#kgMsg').textContent=''}}
 
 /* ---------- routing / refresh ---------- */
 const TABS=['log','db','terdekat','penampang','perbandingan','analisis','pondasi','upload','laporan'];
