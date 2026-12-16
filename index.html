@@ -147,7 +147,7 @@ main.mapfull #panel{display:none}
 .maptools button+button{border-top:1px solid var(--border)}
 .maptools button:hover{background:var(--surface-muted)}
 .maptools button[aria-pressed=true]{color:var(--accent)}
-.legend{bottom:12px;left:10px;padding:8px 12px;font-size:12.5px;gap:4px 14px;max-width:calc(100% - 20px)}
+.legend{bottom:12px;left:10px;padding:8px 12px;font-size:12.5px;gap:4px 14px;max-width:calc(100% - 210px)}@media(max-width:600px){.legend{max-width:calc(100% - 20px)}}
 .legend b{font-weight:500;width:100%;font-size:12px;color:var(--text-secondary)}
 .chk{display:inline-flex;align-items:center;gap:6px;color:var(--foreground);font-size:12.5px;font-weight:400;cursor:pointer}
 .chk input{width:15px;height:15px;min-height:0}
@@ -291,6 +291,7 @@ ul.reasons li{margin:3px 0}
 .mk.sel{box-shadow:0 0 0 4px #1d4ed8aa}
 .mk.cpt.sel{filter:drop-shadow(0 0 3px #1d4ed8) drop-shadow(0 0 3px #1d4ed8)}
 .mk.act{transform:scale(1.45)}
+.nb{position:absolute;left:13px;top:-11px;min-width:18px;padding:0 4px;border-radius:9px;font:600 10.5px/16px Inter,system-ui,sans-serif;font-style:normal;color:#fff;text-align:center;box-shadow:0 0 0 1.5px #fff;pointer-events:none}
 .pj{width:22px;height:22px;border:3px solid var(--site);border-radius:50%;background:radial-gradient(var(--site) 0 3px,transparent 4px);box-shadow:0 0 0 4px color-mix(in srgb,var(--site) 22%,transparent)}
 .twn{width:8px;height:8px;border-radius:50%;background:var(--text-secondary);border:2px solid var(--surface)}
 .leaflet-tooltip.lbl{background:color-mix(in srgb,var(--surface) 88%,transparent);border:0;box-shadow:none;padding:0 4px;border-radius:4px;font:500 11px var(--font-body);color:var(--foreground)}
@@ -370,6 +371,8 @@ ul.reasons li{margin:3px 0}
       <label class="chk"><input type="checkbox" id="fBH" checked> <span class="mk" style="display:inline-block;width:11px;height:11px"></span> Borehole + SPT</label>
       <label class="chk"><input type="checkbox" id="fCPT" checked> <span class="mk cpt" style="display:inline-block;width:12px;height:12px"></span> CPT/sondir</label>
       <label class="chk"><input type="checkbox" id="fUP" checked> Hasil upload</label>
+      <span class="chk" style="gap:6px"><label class="chk" style="margin:0"><input type="checkbox" id="fN"> Nilai N-SPT pada</label><input id="fNz" type="number" step="0.5" min="0.5" value="3" inputmode="decimal" aria-label="Kedalaman N-SPT (m)" style="width:58px;padding:2px 6px;min-height:0"> m</span>
+      <span id="nLeg" hidden style="display:flex;gap:10px;width:100%;flex-wrap:wrap"><span><i class="nb s" style="position:static;display:inline-block;background:#ef4444">&lt;10</i> lunak/lepas</span><span><i class="nb s" style="position:static;display:inline-block;background:#16a34a">10–30</i> sedang</span><span><i class="nb s" style="position:static;display:inline-block;background:#2563eb">&gt;30</i> padat/keras</span><span><i class="nb s" style="position:static;display:inline-block;background:#9ca3af">–</i> tidak ada data</span></span>
     </div>
     <div class="ov coord glass" id="mCoord" aria-live="off">Arahkan kursor ke peta</div>
   </section>
@@ -601,12 +604,14 @@ function nProf(inv){
  const out=[];for(let z=.5;z<=inv.depth;z+=.5){const pts=inv.cpt.filter(p=>p.d>z-.5&&p.d<=z);if(pts.length){const qc=avg(pts.map(p=>p.qc)),fs=avg(pts.map(p=>p.fs||0)),I=Math.min(isbt(qc,fs/(qc*10||1)),4);out.push({d:z,n:Math.min(60,+(qc*1000/101.325/(8.5*(1-I/4.6))).toFixed(1))})}}return out}
 function dLayers(inv){
  const np=nProf(inv);
- return layersOf(inv).map(l=>{const c=unitOf(l.code),pts=np.filter(p=>p.d>=l.top&&p.d<l.bot);const N=pts.length?avg(pts.map(p=>p.n)):avg(P[c].N);
+ return layersOf(inv).map((l,i,arr)=>{const c=unitOf(l.code),last=i===arr.length-1,pts=np.filter(p=>p.d>=l.top&&(p.d<l.bot||last&&p.d<=l.bot+.05));const N=pts.length?avg(pts.map(p=>p.n)):avg(P[c].N);
   const lab=(inv.lab||[]).find(s=>s.d>=l.top&&s.d<l.bot);const coh=COH.has(c);
   const su=coh?(lab&&lab.su?lab.su:c==='PT'?Math.max(6,4*N):5*N):null;
   const phi=coh?null:(lab&&lab.phi?lab.phi:Math.min(42,27.1+.3*N-.00054*N*N));
   return{...l,code:c,N,su,phi,g:lab&&lab.g?lab.g:P[c].g,coh}})}
-function sigv(inv,z){const L=dLayers(inv);let s=0,y=0;const gw=inv.gwl??1;for(;y<z;y+=.1){const l=L.find(l=>y>=l.top&&y<l.bot)||L.at(-1);s+=(l.g-(y>=gw?9.81:0))*.1}return Math.max(s,1)}
+/* tegangan vertikal efektif, integrasi eksak per batas lapisan dan MAT */
+function sigv(inv,z){const L=dLayers(inv),gw=inv.gwl??1,br=[0,z,gw,...L.flatMap(l=>[l.top,l.bot])].filter(x=>x>=0&&x<=z).sort((a,b)=>a-b);let s=0;
+ for(let i=1;i<br.length;i++){const a=br[i-1],b=br[i];if(b-a<1e-9)continue;const m=(a+b)/2,l=L.find(l=>m>=l.top&&m<l.bot)||L.at(-1);s+=(l.g-(m>=gw?9.81:0))*(b-a)}return Math.max(s,1)}
 function summary(inv){
  const L=dLayers(inv);const thick=c=>L.filter(l=>c.includes(l.code)).reduce((s,l)=>s+l.bot-l.top,0);
  const np=nProf(inv);const hard=np.find((p,i)=>p.n>=30&&(np[i+1]?.n??30)>=30);
@@ -627,7 +632,15 @@ const BASE={'OpenStreetMap':L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/
  'Citra satelit detail (Esri Clarity)':L.tileLayer('https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:21,maxNativeZoom:18,attribution:'Tiles &copy; Esri, Maxar, Earthstar Geographics'}),
  'Topografi (Esri)':L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:21,maxNativeZoom:17,attribution:'Tiles &copy; Esri'}),
  'Tanpa basemap':L.layerGroup()};
-BASE['Citra satelit (Esri)'].addTo(map);
+/* basemap vektor OpenFreeMap (gratis tanpa API key, data OSM), dimuat saat dipilih */
+const OFM={'Peta terang (OpenFreeMap Positron)':'https://tiles.openfreemap.org/styles/positron','Peta jalan (OpenFreeMap Liberty)':'https://tiles.openfreemap.org/styles/liberty'};
+{const nb=BASE['Tanpa basemap'];delete BASE['Tanpa basemap'];Object.keys(OFM).forEach(k=>BASE[k]=L.layerGroup());BASE['Tanpa basemap']=nb}
+let glP=null;function loadGL(){if(L.maplibreGL)return Promise.resolve();if(!glP){const c=document.createElement('link');c.rel='stylesheet';c.href='https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.css';document.head.appendChild(c);
+ const ld=src=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=src;e.onload=ok;e.onerror=()=>no(new Error('gagal memuat '+src));document.head.appendChild(e)});
+ glP=ld('https://unpkg.com/maplibre-gl@5.24.2/dist/maplibre-gl.js').then(()=>ld('https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.1.4/leaflet-maplibre-gl.js')).catch(e=>{glP=null;throw e})}return glP}
+async function ofmFill(name){const url=OFM[name],g=BASE[name];if(!url||g.getLayers().length)return;try{await loadGL();if(map.hasLayer(g)&&!g.getLayers().length)g.addLayer(L.maplibreGL({style:url,attribution:'<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> Data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}))}catch(e){console.warn(e);if(window.UI&&UI.toast)UI.toast('Basemap OpenFreeMap gagal dimuat. Cek koneksi.')}}
+{const sv=store.get('gis-base','');(BASE[sv]?BASE[sv]:BASE['Citra satelit (Esri)']).addTo(map);if(OFM[sv])setTimeout(()=>ofmFill(sv),0)}
+map.on('baselayerchange',e=>{store.set('gis-base',e.name);ofmFill(e.name)});
 const grid=L.layerGroup(),towns=L.layerGroup();
 const BOUND=[[2.25,100.70],[2.05,101.05],[1.85,101.25],[1.78,101.55],[1.45,101.70],[1.05,101.64],[.72,101.62],[.40,101.40],[.30,101.08],[.52,100.85],[.95,100.70],[1.40,100.58],[1.88,100.56]];
 for(let la=0;la<=2.5;la+=.25)L.polyline([[la,100.3],[la,102]],{color:'#8894b8',weight:.6,opacity:.45,interactive:false}).addTo(grid);
@@ -643,12 +656,12 @@ let pjMark=null;
 function drawMarks(){
  lay.clearLayers();marks={};
  const show={BH:$('#fBH').checked,CPT:$('#fCPT').checked,UP:$('#fUP').checked};
- const vis=ALL().filter(inv=>inv.src==='upload'?show.UP:show[inv.type]),stk={};
+ const vis=ALL().filter(inv=>inv.src==='upload'?show.UP:show[inv.type]),stk={},nOn=$('#fN').checked,nZ=+$('#fNz').value||3;$('#nLeg').hidden=!nOn;store.set('gis-nmap',{on:nOn,z:nZ});
  vis.forEach(inv=>{const key=inv.lat.toFixed(6)+','+inv.lon.toFixed(6);(stk[key]=stk[key]||[]).push(inv.id)});
  ALL().forEach(inv=>{if(inv.src==='upload'?!show.UP:!show[inv.type])return;
   const cls=['mk',inv.type==='CPT'?'cpt':'',inv.src==='upload'?'up':'',sel.includes(inv.id)?'sel':'',inv.id===active?'act':''].join(' ');
   const g=stk[inv.lat.toFixed(6)+','+inv.lon.toFixed(6)],k=g.indexOf(inv.id),n=g.length,R=n>1?16+n*3:0,ang=-Math.PI/2+2*Math.PI*k/n,dx=Math.round(R*Math.cos(ang)),dy=Math.round(R*Math.sin(ang));
-  const m=L.marker([inv.lat,inv.lon],{icon:L.divIcon({className:'',html:`<div class="${cls}"></div>`,iconSize:[16,16],iconAnchor:[8-dx,8-dy]}),title:inv.id+(n>1?` (bertumpuk dengan ${n-1} titik lain pada koordinat yang sama)`:''),keyboard:true});
+  const m=L.marker([inv.lat,inv.lon],{icon:L.divIcon({className:'',html:`<div class="${cls}"></div>`+(nOn?(v=>`<i class="nb" style="background:${v==null?'#9ca3af':v<10?'#ef4444':v<=30?'#16a34a':'#2563eb'}">${v==null?'–':Math.round(v)}</i>`)(nAtDepth(inv,nZ)):''),iconSize:[16,16],iconAnchor:[8-dx,8-dy]}),title:inv.id+(n>1?` (bertumpuk dengan ${n-1} titik lain pada koordinat yang sama)`:''),keyboard:true});
   if(n>1&&k===0)L.marker([inv.lat,inv.lon],{icon:L.divIcon({className:'',html:'<div class="stkc"></div>',iconSize:[8,8],iconAnchor:[4,4]}),interactive:false}).addTo(lay);
   m.bindTooltip(esc(inv.id),{permanent:true,direction:'right',className:'lbl',offset:[8+dx,dy]});
   m.on('click',()=>onMarker(inv.id));m.addTo(lay);marks[inv.id]=m});
@@ -671,7 +684,7 @@ $('#pick').onclick=()=>{picking=!picking;$('#pick').classList.toggle('on',pickin
 
 $('#area').onchange=e=>{const v=e.target.value,xs=v?ALL().filter(x=>clsMatch(x,v)):[];if(xs.length)map.fitBounds(L.latLngBounds(xs.map(x=>[x.lat,x.lon])).pad(.3),{maxZoom:15});else fitAll()};
 $('#q').onchange=e=>{const v=e.target.value.trim().toUpperCase();const x=ALL().find(x=>x.id.toUpperCase()===v)||ALL().find(x=>x.id.toUpperCase().includes(v));if(x){active=x.id;map.setView([x.lat,x.lon],18);go('log');refresh()}};
-['#fBH','#fCPT','#fUP'].forEach(s=>$(s).onchange=drawMarks);
+['#fBH','#fCPT','#fUP','#fN'].forEach(s=>$(s).onchange=drawMarks);$('#fNz').addEventListener('input',()=>{if($('#fN').checked)drawMarks()});{const nm=store.get('gis-nmap',{});if(nm.on)$('#fN').checked=true;if(nm.z)$('#fNz').value=nm.z}
 
 const fitAll=()=>map.fitBounds(L.latLngBounds(BOUND),{padding:[10,10]});
 
@@ -804,7 +817,7 @@ function calcFound(inv,o){
  const Bc=Breq??6,soft=L.filter(l=>(l.code==='PT'||l.code==='CLs')&&l.top<o.Df+2*Bc).reduce((s,l)=>s+Math.min(l.bot,o.Df+2*Bc)-Math.max(l.top,o.Df),0);
  const phiOf=l=>l.phi||clamp(27.1+.3*l.N-.00054*l.N*l.N,28,40);
  /* API RP2GEO (pasir) berdasarkan kepadatan dari N-SPT: [delta, fmax kPa, Nq, qmax kPa] */
- const apiSand=N=>N<10?[20,47.8,12,2900]:N<30?[25,67,20,4800]:N<50?[30,81.3,40,9600]:[35,95.7,50,12000];
+ const apiSand=N=>N<4?[15,47.8,8,1900]:N<10?[20,67,12,2900]:N<30?[25,81.3,20,4800]:N<50?[30,95.7,40,9600]:[35,114.8,50,12000];/* API RP2A/RP2GEO tabel pasir: sangat lepas, lepas, sedang, padat, sangat padat */
  const hx=helixList(o),FSp=o.pile==='helical'?2:2.5;
  /* batas kapasitas struktur tiang: spun pile ACI 543R fc = 0,33f'c − 0,27fpe (fpe 5 MPa) pada luas netto; bored pile 0,25f'c·Ag */
  const tSp=D=>D<=.3?.06:D<=.35?.065:D<=.4?.075:D<=.45?.08:D<=.5?.09:D<=.6?.1:.12,fc=o.fc>0?o.fc:o.pile==='driven'?52:25;
@@ -819,9 +832,9 @@ function calcFound(inv,o){
    return{Qs:0,Qb,Qu:Qb,Qa:Qb/FSp,Qgeo:Qb/FSp,Pst,nsf}}
   for(let z=.125;z<Lp;z+=.25){const l=at(z),sv=sigv(inv,z);let fs;
    if(l.code==='PT'){fs=0;nsf+=5*per*.25}
-   else if(l.coh){const a=o.pile==='bored'?.55:Math.min(1,.5*(l.su/sv)**-.5);fs=a*l.su}
+   else if(l.coh){const psi=l.su/sv,a=o.pile==='bored'?.55:Math.min(1,psi<=1?.5*psi**-.5:.5*psi**-.25);fs=o.pile==='bored'&&(z<1.5||z>Lp-o.D)?0:a*l.su}/* API α; bored O'Neill-Reese α 0,55, 1,5 m atas dan 1D bawah diabaikan */
    else if(o.pile==='steel'){const[dl,fm]=apiSand(l.N);fs=Math.min(.8*sv*Math.tan(dl*Math.PI/180),fm)}
-   else{const N=l.N;fs=o.pile==='driven'?Math.min(2*N,100):Math.min(clamp(1.5-.245*Math.sqrt(z),.25,1.2)*sv,190)}
+   else{const N=l.N,b0=1.5-.245*Math.sqrt(z);fs=o.pile==='driven'?Math.min(2*N,100):Math.min((N<15?N/15*b0:clamp(b0,.25,1.2))*sv,190)}/* β O'Neill-Reese 1999, reduksi N60/15 untuk N < 15 */
    Qs+=fs*per*.25}
   const lt=at(Lp),Nt=Nz(Lp-1.5,Lp+1.5),svt=sigv(inv,Lp);let qb;
   if(lt.coh)qb=9*lt.su;else if(o.pile==='steel'){const[,,Nq,qm]=apiSand(Nt);qb=Math.min(Nq*svt,qm)}else qb=o.pile==='driven'?Math.min(40*Nt*Lp/o.D,400*Nt):Math.min(57.5*Nt,4300);
@@ -928,7 +941,7 @@ function drawFound(){if(window.UI&&UI.seg)UI.seg($('#fUnit'));const inv=byId($('
  ${cv}${fieldHtml}`}
  $('#fOut').innerHTML=head+body;
  $('#fOut').querySelectorAll('[data-useL]').forEach(b=>b.onclick=()=>{setU('#fL','len',+b.dataset.usel);drawFound()});
- $('#fOut').insertAdjacentHTML('beforeend',`<p class="note">Metode: dangkal kohesif Skempton (Nc ≤ 9, su), granular Meyerhof-Bowles berbasis N-SPT untuk penurunan 25 mm. Tiang: selimut kohesif metode α (API untuk pancang dan pipa baja, 0,55 untuk bor), selimut granular Meyerhof 2N kPa (pancang), β O'Neill-Reese (bor), atau API RP2GEO K = 0,8, δ dan batas per kepadatan (pipa baja, ujung dianggap plugged); ujung 9su, Meyerhof 40N·L/D ≤ 400N (pancang), 57,5N ≤ 4300 kPa (bor), Nq·σ'v dengan batas API (pipa baja). Helical: individual bearing tiap helix (9su atau σ'v·Nq), spasi ≥ 3D, gesekan shaft diabaikan, FS 2. Data lapangan: FHWA modified Gates Ru = 1,75√Ed·log(10Nb) − 100 kips (FS 3,5) dan ENR sebagai pembanding; helical T = tekanan hidrolik × faktor torsi drive head (torsi maks ÷ tekanan maks dari brosur, dianggap linear), Qu = Kt·T (ICC-ES AC358, Kt 10/9/7/6 ft⁻¹ untuk shaft 1,75"/2,875"/3,5"/4,5", di atasnya Perko 22/d^0,92). Perhitungan internal dalam SI, satuan lain hanya tampilan. Efisiensi grup Converse-Labarre Eg = 1 − θ[(n−1)m + (m−1)n]/(90mn), θ = atan(D/s) (susunan segitiga didekati 2 × 2). Kapasitas izin dibatasi kekuatan struktur tiang: spun pile (0,33f'c − 0,27fpe)·A netto, fpe 5 MPa, tebal dinding tipikal per diameter (ACI 543R); bored pile 0,25f'c·Ag. Untuk spun pile pakai tabel kapasitas pabrikan bila tersedia. Belum termasuk penurunan kelompok, beban lateral, likuifaksi, negative skin friction dan tekuk shaft helical.</p>`)}
+ $('#fOut').insertAdjacentHTML('beforeend',`<p class="note">Metode: dangkal kohesif Skempton (Nc ≤ 9, su), granular Meyerhof-Bowles berbasis N-SPT untuk penurunan 25 mm. Tiang: selimut kohesif metode α (API: 0,5ψ^−0,5 untuk ψ ≤ 1, 0,5ψ^−0,25 untuk ψ > 1, untuk pancang dan pipa baja, 0,55 untuk bor), selimut granular Meyerhof 2N kPa (pancang), β O'Neill-Reese 1999 (bor, β × N/15 bila N < 15; lempung α 0,55 tanpa 1,5 m teratas dan 1D terbawah), atau API RP2GEO K = 0,8, δ dan batas per kepadatan (pipa baja, ujung dianggap plugged); ujung 9su, Meyerhof 40N·L/D ≤ 400N (pancang), 57,5N ≤ 4300 kPa (bor), Nq·σ'v dengan batas API (pipa baja). Helical: individual bearing tiap helix (9su atau σ'v·Nq), spasi ≥ 3D, gesekan shaft diabaikan, FS 2. Data lapangan: FHWA modified Gates Ru = 1,75√Ed·log(10Nb) − 100 kips (FS 3,5) dan ENR sebagai pembanding; helical T = tekanan hidrolik × faktor torsi drive head (torsi maks ÷ tekanan maks dari brosur, dianggap linear), Qu = Kt·T (ICC-ES AC358, Kt 10/9/7/6 ft⁻¹ untuk shaft 1,75"/2,875"/3,5"/4,5", di atasnya Perko 22/d^0,92). Perhitungan internal dalam SI, satuan lain hanya tampilan. Efisiensi grup Converse-Labarre Eg = 1 − θ[(n−1)m + (m−1)n]/(90mn), θ = atan(D/s) (susunan segitiga didekati 2 × 2). Kapasitas izin dibatasi kekuatan struktur tiang: spun pile (0,33f'c − 0,27fpe)·A netto, fpe 5 MPa, tebal dinding tipikal per diameter (ACI 543R); bored pile 0,25f'c·Ag. Untuk spun pile pakai tabel kapasitas pabrikan bila tersedia. Belum termasuk penurunan kelompok, beban lateral, likuifaksi, negative skin friction dan tekuk shaft helical.</p>`)}
 ['#fRef','#fType','#fP','#fDf','#fFS','#fPile','#fD','#fL','#fHx','#fFc','#fBpf','#fE','#fEff','#fPsi','#fTf','#fTq','#fKt'].forEach(s=>$(s).addEventListener('input',drawFound));
 $('#fPile').addEventListener('change',()=>{foundVis();drawFound()});$('#fSx').addEventListener('input',drawFound);
 $('#fMode').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{FMODE=b.dataset.v;store.set('gis-fmode',FMODE);drawFound()}));$('#fD').addEventListener('input',unitLabels);document.querySelectorAll('#t-pondasi [data-u]').forEach(e=>e.addEventListener('input',()=>{delete e.dataset.si},true));
