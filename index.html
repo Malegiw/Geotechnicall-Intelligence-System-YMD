@@ -6,36 +6,37 @@
 <title>Geotechnical Intelligence System</title>
 <meta name="description" content="Database geoteknik terintegrasi dengan peta GIS: borehole, SPT, CPT, penampang stratigrafi, pencarian SI terdekat dan screening pondasi awal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
-/* Geotechnical Intelligence System v2 UI
+/* Geotechnical Intelligence System v3 UI: monokrom netral + aksen oranye keselamatan, judul tebal rapat (terinspirasi supahero.io)
+   Geotechnical Intelligence System v2 UI
    Token naming and rules follow the Arc design system (uiarc.dev, free tier):
    semantic tokens, neutral surfaces, accent with intent, 400/500 weights, concentric radii. */
 :root{color-scheme:light dark;
- --background:light-dark(#f5f6f8,#0a0c11);
- --surface:light-dark(#ffffff,#11141b);
- --surface-raised:light-dark(#ffffff,#171b24);
- --surface-muted:light-dark(#f0f2f6,#181c26);
- --foreground:light-dark(#0e1116,#e8ebf1);
- --text-secondary:light-dark(#566072,#9aa3b4);
- --text-muted:light-dark(#848d9c,#6c7586);
- --border:light-dark(#e2e5eb,#232937);
- --border-subtle:light-dark(#eceef2,#1c212c);
- --border-strong:light-dark(#cdd2db,#333b4c);
- --accent:light-dark(#1d4ed8,#7d9bff);
- --accent-strong:light-dark(#1740c4,#9ab2ff);
- --accent-subtle:light-dark(#eef2ff,#172042);
+ --background:light-dark(#ffffff,#0b0b0c);
+ --surface:light-dark(#ffffff,#121213);
+ --surface-raised:light-dark(#ffffff,#18181a);
+ --surface-muted:light-dark(#f5f5f5,#1b1b1d);
+ --foreground:light-dark(#1a1a1a,#ededed);
+ --text-secondary:light-dark(#666666,#a1a1a1);
+ --text-muted:light-dark(#828282,#737373);
+ --border:light-dark(#ebebeb,#262628);
+ --border-subtle:light-dark(#f2f2f2,#1e1e20);
+ --border-strong:light-dark(#d9d9d9,#363639);
+ --accent:light-dark(#e04800,#ff7a3d);
+ --accent-strong:light-dark(#c23e00,#ff9461);
+ --accent-subtle:light-dark(#fff1ea,#2a1a12);
  --accent-foreground:#fff;
  --success:light-dark(#0b7a55,#3fcf98);
  --warning:light-dark(#b35c00,#ffb054);
  --danger:light-dark(#c4302b,#ff7a72);
  --site:#e2581f;
- --shadow-floating:0 1px 2px rgb(0 0 0/.06),0 8px 24px -6px rgb(15 20 35/.18);
- --radius-control:10px;--radius-panel:14px;--radius-surface:16px;
+ --shadow-floating:0 1px 2px rgb(0 0 0/.05),0 6px 20px -4px rgb(0 0 0/.12);
+ --radius-control:8px;--radius-panel:12px;--radius-surface:12px;
  --ease:cubic-bezier(.2,.8,.2,1);
  --font-body:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
- --font-display:Geist,Inter,ui-sans-serif,system-ui,sans-serif;
+ --font-display:Inter,ui-sans-serif,system-ui,sans-serif;
  --font-mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
  /* legacy names used inside generated SVG/HTML */
  --bg:var(--surface);--ink:var(--foreground);--mut:var(--text-secondary);--line:var(--border);--pale:var(--surface-muted);
@@ -288,8 +289,8 @@ ul.reasons li{margin:3px 0}
 .mk.cpt{border:0;box-shadow:none;width:16px;height:16px;background:#b8d430;clip-path:polygon(50% 0,100% 100%,0 100%)}
 .mk.cpt::after{content:"";display:block;width:100%;height:100%;background:#1c2a00;clip-path:polygon(50% 0,100% 100%,0 100%,50% 0,50% 18%,14% 88%,86% 88%,50% 18%)}
 .mk.up{outline:3px solid var(--site);outline-offset:1px}
-.mk.sel{box-shadow:0 0 0 4px #1d4ed8aa}
-.mk.cpt.sel{filter:drop-shadow(0 0 3px #1d4ed8) drop-shadow(0 0 3px #1d4ed8)}
+.mk.sel{box-shadow:0 0 0 4px #e04800aa}
+.mk.cpt.sel{filter:drop-shadow(0 0 3px #e04800) drop-shadow(0 0 3px #e04800)}
 .mk.act{transform:scale(1.45)}
 .nb{position:absolute;left:13px;top:-11px;min-width:18px;padding:0 4px;border-radius:9px;font:600 10.5px/16px Inter,system-ui,sans-serif;font-style:normal;color:#fff;text-align:center;box-shadow:0 0 0 1.5px #fff;pointer-events:none}
 .pj{width:22px;height:22px;border:3px solid var(--site);border-radius:50%;background:radial-gradient(var(--site) 0 3px,transparent 4px);box-shadow:0 0 0 4px color-mix(in srgb,var(--site) 22%,transparent)}
@@ -304,6 +305,26 @@ ul.reasons li{margin:3px 0}
 .leaflet-bar a{background:var(--surface);color:var(--foreground);border-color:var(--border)!important}
 .leaflet-bar a:hover{background:var(--surface-muted)}
 .leaflet-control-layers{border:1px solid var(--border)!important;border-radius:var(--radius-panel)!important;box-shadow:var(--shadow-floating)!important;background:var(--surface)!important;color:var(--foreground)}
+.lyr{position:relative;font-size:13px}
+.lyr-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;min-width:38px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius-control);background:var(--surface);color:var(--foreground);box-shadow:var(--shadow-floating);font:500 13px var(--font-body);cursor:pointer}
+.lyr-btn .i{width:16px;height:16px}.lyr-btn .cur{color:var(--text-secondary);font-weight:400}
+.lyr-pop{position:absolute;right:0;top:46px;width:296px;max-height:calc(100vh - 160px);overflow:auto;padding:12px;border:1px solid var(--border);border-radius:var(--radius-panel);background:var(--surface);box-shadow:var(--shadow-floating);color:var(--foreground)}
+.lyr-h{font-size:11.5px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--text-secondary);margin:2px 2px 8px}
+.lyr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.lyr-b{display:flex;flex-direction:column;gap:4px;padding:0;border:0;background:none;color:inherit;text-align:start;cursor:pointer;font:inherit;min-width:0}
+.lyr-b .sw{display:block;width:100%;aspect-ratio:1.25;border-radius:9px;border:1px solid var(--border);background-size:cover;background-position:center;box-shadow:inset 0 0 0 0 var(--accent);transition:box-shadow .15s,border-color .15s}
+.lyr-b .t{font-size:12px;font-weight:500;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lyr-b .s{font-size:10.5px;color:var(--text-secondary);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lyr-b:hover .sw{border-color:var(--border-strong)}
+.lyr-b[aria-checked="true"] .sw{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.lyr-b[aria-checked="true"] .t{color:var(--accent)}
+.lyr-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:9px}
+.lyr-o{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 2px;border-top:1px solid var(--border);cursor:pointer}
+.lyr-o:first-of-type{border-top:0}
+.lyr-o input{appearance:none;-webkit-appearance:none;width:34px;height:20px;margin:0;border-radius:10px;background:var(--border-strong);position:relative;cursor:pointer;transition:background .15s;flex:none}
+.lyr-o input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0003;transition:transform .15s}
+.lyr-o input:checked{background:var(--accent)}.lyr-o input:checked::after{transform:translateX(14px)}
+@media(max-width:600px){.lyr-btn .cur{display:none}.lyr-pop{width:min(296px,calc(100vw - 40px))}}
 .leaflet-control-attribution{background:color-mix(in srgb,var(--surface) 80%,transparent)!important;color:var(--text-secondary)}
 .gl{font:11px var(--font-body);color:var(--text-secondary);white-space:nowrap}
 .sea{font:italic 500 13px var(--font-body);color:var(--accent);opacity:.7;white-space:nowrap}
@@ -314,6 +335,32 @@ ul.reasons li{margin:3px 0}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--text-secondary)}.stack td:empty{display:none}.ov #q{width:120px}.ov.tl{right:10px}.coord{display:none}header.top .sub{display:none}nav#tabs a span{display:none}nav#tabs a{padding:9px 12px 12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 @media print{header.top,#mapw,#split,nav#tabs,#sel,.toasts{display:none!important}main{display:block}#view{overflow:visible}}
+/* ---- v3: gaya monokrom, tombol pil, header kapsul mengambang ---- */
+h1,h2,h3{font-weight:700;letter-spacing:-.03em}
+h2{font-size:22px}h3{font-size:15.5px;font-weight:600;letter-spacing:-.015em}
+#view h2{font-size:24px;letter-spacing:-.035em}
+button{border-radius:999px;border-color:var(--border-strong);box-shadow:0 1px 1px rgb(0 0 0/.03)}
+button:hover{background:var(--surface-muted)}
+button.pri{background:var(--foreground);border-color:var(--foreground);color:var(--background)}
+:root:not([data-theme=light]) button.pri{color:var(--background)}
+button.pri:hover{background:color-mix(in srgb,var(--foreground) 85%,var(--background));border-color:transparent}
+button.sm{border-radius:999px}
+input,select,textarea{border-color:var(--border-strong)}
+input:focus,select:focus,textarea:focus{border-color:var(--foreground);box-shadow:0 0 0 3px color-mix(in srgb,var(--foreground) 10%,transparent);outline:0}
+header.top{margin:8px 10px 0;border:1px solid var(--border);border-radius:999px;padding:8px 10px 8px 16px;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--shadow-floating)}
+header.top h1{font-size:16px;font-weight:700;letter-spacing:-.03em}
+nav#tabs a{font-weight:500}
+nav#tabs a.on{color:var(--foreground);font-weight:600}
+nav#tabs .ind{height:2px;background:var(--accent)}
+.badge{background:var(--surface-muted);color:var(--foreground);border:1px solid var(--border);font-weight:500}
+.card{border-radius:var(--radius-panel);background:var(--surface);box-shadow:none}
+.card .big,.big{font-weight:700;letter-spacing:-.035em}
+.rec{border-inline-start-color:var(--accent);background:var(--surface)}
+.section,details.section{border-radius:var(--radius-panel)}
+.glass{border-radius:var(--radius-panel)}
+.lyr-btn{border-radius:999px}
+#cmdk input{border-radius:var(--radius-control)}
+@media(max-width:900px){header.top{border-radius:var(--radius-panel);margin:6px 6px 0}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -343,7 +390,7 @@ ul.reasons li{margin:3px 0}
 </svg>
 <header class="top">
   <div class="brand">
-    <svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" fill="#1d4ed8"/><path d="M0 11c6-3 11 2 17-1s11-3 17 0v6c-6-3-11-2-17 1S6 20 0 17z" fill="#f0d36e"/><path d="M0 19c6-3 11 2 17-1s11-3 17 0v6c-6-3-11-2-17 1S6 28 0 25z" fill="#e09a22"/><path d="M0 27c6-3 11 2 17-1s11-3 17 0v8H0z" fill="#7a5230"/><path d="M17 4v22" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M14 23l3 4 3-4" fill="#fff"/></svg>
+    <svg class="logo" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" fill="#1a1a1a"/><path d="M0 11c6-3 11 2 17-1s11-3 17 0v6c-6-3-11-2-17 1S6 20 0 17z" fill="#ffb58f"/><path d="M0 19c6-3 11 2 17-1s11-3 17 0v6c-6-3-11-2-17 1S6 28 0 25z" fill="#ff6a1f"/><path d="M0 27c6-3 11 2 17-1s11-3 17 0v8H0z" fill="#9a3a0a"/><path d="M17 4v22" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M14 23l3 4 3-4" fill="#fff"/></svg>
     <div><h1>Geotechnical Intelligence System</h1><div class="sub">Database penyelidikan tanah terintegrasi · WK Rokan, Riau</div></div>
   </div>
   <button class="cmdk-btn" id="cmdBtn" type="button" aria-label="Buka pencarian perintah (Ctrl K)"><svg class="i"><use href="#i-search"/></svg><span>Cari titik, menu, atau aksi</span><kbd id="cmdKey">Ctrl K</kbd></button>
@@ -651,7 +698,23 @@ L.polygon(BOUND,{color:'#1240e0',weight:2,dashArray:'6 5',fillColor:'#1240e0',fi
 
 [['Pekanbaru',.507,101.447],['Duri',1.30,101.19],['Dumai',1.67,101.45],['Minas',.74,101.47],['Bagansiapiapi',2.16,100.81]].forEach(t=>L.marker([t[1],t[2]],{icon:L.divIcon({className:'twn',iconSize:[12,12]}),interactive:false}).bindTooltip(t[0],{permanent:true,direction:'left',className:'tw'}).addTo(towns));
 let marks={};const lay=L.layerGroup().addTo(map),aux=L.layerGroup().addTo(map);
-L.control.layers(BASE,{'Grid koordinat':grid,'Kota (perkiraan)':towns},{position:'topright'}).addTo(map);L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
+/* pemilih basemap ringkas: kartu pratinjau + saklar overlay */
+const BMETA={'Citra satelit (Esri)':['Satelit','Esri imagery',`url(https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/13/4066/6396)`],
+ 'Citra satelit detail (Esri Clarity)':['Satelit detail','Esri Clarity',`url(https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/13/4066/6396)`],
+ 'Topografi (Esri)':['Topografi','Esri',`url(https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/13/4066/6396)`],
+ 'OpenStreetMap':['Jalan','OpenStreetMap',`url(https://tile.openstreetmap.org/13/6396/4066.png)`],
+ 'Peta terang (OpenFreeMap Positron)':['Terang','OpenFreeMap','linear-gradient(160deg,#fafaf8 0 38%,#e3e6ea 38% 41%,#fafaf8 41% 66%,#d5e3ec 66% 100%)'],
+ 'Peta jalan (OpenFreeMap Liberty)':['Jalan vektor','OpenFreeMap','linear-gradient(150deg,#eef0e6 0 30%,#f7d58b 30% 34%,#eef0e6 34% 58%,#cfe6c3 58% 78%,#a6cfe6 78%)'],
+ 'Tanpa basemap':['Kosong','tanpa latar','repeating-linear-gradient(45deg,var(--surface-muted) 0 6px,var(--surface) 6px 12px)']};
+const OVL={'Grid koordinat':grid,'Kota (perkiraan)':towns};
+const LyrCtl=L.Control.extend({options:{position:'topright'},onAdd(){const d=L.DomUtil.create('div','lyr');L.DomEvent.disableClickPropagation(d);L.DomEvent.disableScrollPropagation(d);
+ d.innerHTML=`<button type="button" class="lyr-btn" aria-expanded="false" aria-haspopup="true"><svg class="i" aria-hidden="true"><use href="#i-layers"/></svg><span class="cur"></span></button><div class="lyr-pop" hidden role="dialog" aria-label="Pilih basemap dan overlay"><div class="lyr-h">Basemap</div><div class="lyr-grid" role="radiogroup" aria-label="Basemap">${Object.keys(BASE).map(k=>{const m=BMETA[k]||[k,'',''];return`<button type="button" class="lyr-b" role="radio" data-k="${esc(k)}"><span class="sw" style="background-image:${m[2]}"></span><span class="t">${esc(m[0])}</span><span class="s">${esc(m[1])}</span></button>`}).join('')}</div><div class="lyr-h">Overlay</div>${Object.keys(OVL).map(k=>`<label class="lyr-o"><span>${esc(k)}</span><input type="checkbox" data-o="${esc(k)}"></label>`).join('')}</div>`;
+ const btn=d.querySelector('.lyr-btn'),pop=d.querySelector('.lyr-pop'),sync=()=>{const cur=Object.keys(BASE).find(k=>map.hasLayer(BASE[k]));d.querySelector('.cur').textContent='';btn.title='Basemap: '+(cur?(BMETA[cur]||[cur])[0]:'–');btn.setAttribute('aria-label',btn.title);d.querySelectorAll('.lyr-b').forEach(b=>b.setAttribute('aria-checked',b.dataset.k===cur));d.querySelectorAll('[data-o]').forEach(i=>i.checked=map.hasLayer(OVL[i.dataset.o]))};
+ const open=v=>{pop.hidden=!v;btn.setAttribute('aria-expanded',v);if(v)sync()};btn.onclick=()=>open(pop.hidden);
+ document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!d.contains(e.target))open(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden){open(false);btn.focus()}});
+ d.querySelectorAll('.lyr-b').forEach(b=>b.onclick=()=>{const k=b.dataset.k;Object.keys(BASE).forEach(x=>{if(x!==k&&map.hasLayer(BASE[x]))map.removeLayer(BASE[x])});if(!map.hasLayer(BASE[k]))BASE[k].addTo(map);store.set('gis-base',k);ofmFill(k);sync()});
+ d.querySelectorAll('[data-o]').forEach(i=>i.onchange=()=>{const l=OVL[i.dataset.o];i.checked?l.addTo(map):map.removeLayer(l)});sync();return d}});
+new LyrCtl().addTo(map);L.control.scale({imperial:false,position:'bottomright'}).addTo(map);
 let pjMark=null;
 function drawMarks(){
  lay.clearLayers();marks={};
