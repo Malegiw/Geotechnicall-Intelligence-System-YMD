@@ -40,6 +40,11 @@ Aplikasi ini **satu file statis** (`index.html`). Tidak ada server, tidak perlu 
 - Peta: basemap vektor OpenFreeMap (Positron terang, Liberty jalan; gratis tanpa API key, data OpenStreetMap, dimuat dari unpkg saat dipilih) dan opsi "Nilai N-SPT pada … m" yang memberi label warna N di setiap titik (merah < 10, hijau 10–30, biru > 30).
 - Perbaikan hasil verifikasi hitung tangan: σ'v diintegrasi eksak per batas lapisan/MAT, data SPT tepat di dasar lapisan terakhir ikut dirata-rata, α API untuk ψ > 1, β bored pile dikali N/15 bila N < 15, tabel δ/fmax/Nq/qmax API pasir sesuai baris kepadatan.
 
+## Tampilan
+
+- v3 (Desember 2026): gaya monokrom netral dengan aksen oranye keselamatan, judul Inter tebal, tombol berbentuk pil dan header kapsul mengambang (terinspirasi supahero.io, tanpa menyalin aset).
+- Pemilih peta ringkas (ikon lapisan di kanan atas peta): kartu pratinjau basemap 3 kolom dan saklar overlay.
+
 ## Sinkronisasi antar perangkat (laptop, iPad, HP)
 
 Data aplikasi disimpan per browser (IndexedDB). Agar semua perangkat melihat database yang sama, buka tab **Database** → **Sinkronisasi antar perangkat**:
