@@ -31,7 +31,8 @@
  --success:light-dark(#0b7a55,#3fcf98);
  --warning:light-dark(#b35c00,#ffb054);
  --danger:light-dark(#c4302b,#ff7a72);
- --site:#e2581f;
+ --site:#c23e00;
+ --paper:#fffdfa;--ink-hard:#141414;--marker-cpt:#b8d430;--marker-cpt-ink:#1c2a00;--scrim:rgb(8 10 16/.38);--hair-shadow:rgb(0 0 0/.06);
  --shadow-floating:0 1px 2px rgb(0 0 0/.05),0 6px 20px -4px rgb(0 0 0/.12);
  --radius-control:8px;--radius-panel:12px;--radius-surface:12px;
  --ease:cubic-bezier(.2,.8,.2,1);
@@ -142,7 +143,7 @@ main.mapfull #panel{display:none}
 .ov #q{width:170px}
 .mapbar>*{flex:none}
 .mapbar select{max-width:190px;text-overflow:ellipsis}
-.ov button.on,#pick.on{background:var(--site);border-color:var(--site);color:#fff}
+.ov button.on,#pick.on{background:var(--site);border-color:var(--site);color:var(--paper)}
 .maptools{top:86px;left:10px;flex-direction:column;gap:0;overflow:hidden}
 .maptools button{border:0;border-radius:0;width:34px;min-height:34px;padding:0;background:transparent}
 .maptools button+button{border-top:1px solid var(--border)}
@@ -227,7 +228,7 @@ ul.reasons li{margin:3px 0}
 .seg button{border:0;background:none;min-height:28px;padding:3px 12px;font-size:13px;border-radius:7px;color:var(--text-secondary);z-index:1}
 .seg button:hover{background:none;color:var(--foreground)}
 .seg button[aria-checked=true]{color:var(--foreground)}
-.seg .thumb{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:7px;background:var(--surface);box-shadow:0 1px 2px rgb(0 0 0/.08),0 0 0 1px var(--border);transition:left .25s var(--ease),width .25s var(--ease);z-index:0}
+.seg .thumb{position:absolute;top:3px;bottom:3px;left:0;width:0;border-radius:7px;background:var(--surface);box-shadow:0 1px 2px var(--hair-shadow),0 0 0 1px var(--border);transition:left .25s var(--ease),width .25s var(--ease);z-index:0}
 
 /* database table */
 #dbOut th.sort{cursor:pointer;user-select:none}
@@ -249,6 +250,8 @@ ul.reasons li{margin:3px 0}
 .empty p{margin:0 auto 14px;max-width:440px;color:var(--text-secondary);font-size:13.5px}
 .empty .ic{width:44px;height:44px;margin:auto;border-radius:12px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--border);color:var(--accent)}
 .empty .ic svg.i{width:22px;height:22px}
+.hl-fig{width:min(220px,60%);margin:-8px auto 4px;--hairline-plate:var(--surface-muted);--hairline-hi:var(--accent);--hairline-edge:var(--foreground);--hairline-mid:var(--text-secondary);--hairline-lo:var(--border-strong);--hairline-stroke:1}
+.hl-fig:empty{display:none}.empty.hl-on .ic{display:none}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:18px;text-align:start}
 .steps div{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-panel);padding:12px 14px;font-size:13px;color:var(--text-secondary)}
 .steps b{display:block;color:var(--foreground);font-weight:500;margin-bottom:2px}
@@ -265,7 +268,7 @@ ul.reasons li{margin:3px 0}
 @keyframes tout{to{opacity:0;transform:translateX(30px)}}
 
 /* command palette (Arc / beUI command palette pattern) */
-.cmdk-back{position:fixed;inset:0;z-index:4000;background:rgb(8 10 16/.38);display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px 16px;animation:fade .15s}
+.cmdk-back{position:fixed;inset:0;z-index:4000;background:var(--scrim);display:flex;align-items:flex-start;justify-content:center;padding:12vh 16px 16px;animation:fade .15s}
 .cmdk-back[hidden]{display:none}
 @keyframes fade{from{opacity:0}}
 .cmdk{width:min(620px,100%);overflow:hidden;animation:rise .25s var(--ease);background:var(--surface-raised)}
@@ -284,15 +287,15 @@ ul.reasons li{margin:3px 0}
 .cmdk-foot{display:flex;gap:14px;padding:8px 14px;border-top:1px solid var(--border);font-size:12px;color:var(--text-muted)}
 
 /* map markers (unchanged symbology) */
-.stkc{width:8px;height:8px;border-radius:50%;background:#fff;border:2px solid #111;box-shadow:0 0 0 2px rgba(255,255,255,.6)}
-.mk{width:14px;height:14px;border:1.5px solid #000;box-shadow:0 0 0 1.5px #fff;background:conic-gradient(#000 0 25%,#fff 0 50%,#000 0 75%,#fff 0);transition:transform .15s var(--ease)}
-.mk.cpt{border:0;box-shadow:none;width:16px;height:16px;background:#b8d430;clip-path:polygon(50% 0,100% 100%,0 100%)}
-.mk.cpt::after{content:"";display:block;width:100%;height:100%;background:#1c2a00;clip-path:polygon(50% 0,100% 100%,0 100%,50% 0,50% 18%,14% 88%,86% 88%,50% 18%)}
+.stkc{width:8px;height:8px;border-radius:50%;background:var(--paper);border:2px solid var(--ink-hard);box-shadow:0 0 0 2px color-mix(in srgb,var(--paper) 60%,transparent)}
+.mk{width:14px;height:14px;border:1.5px solid var(--ink-hard);box-shadow:0 0 0 1.5px var(--paper);background:conic-gradient(var(--ink-hard) 0 25%,var(--paper) 0 50%,var(--ink-hard) 0 75%,var(--paper) 0);transition:transform .15s var(--ease)}
+.mk.cpt{border:0;box-shadow:none;width:16px;height:16px;background:var(--marker-cpt);clip-path:polygon(50% 0,100% 100%,0 100%)}
+.mk.cpt::after{content:"";display:block;width:100%;height:100%;background:var(--marker-cpt-ink);clip-path:polygon(50% 0,100% 100%,0 100%,50% 0,50% 18%,14% 88%,86% 88%,50% 18%)}
 .mk.up{outline:3px solid var(--site);outline-offset:1px}
 .mk.sel{box-shadow:0 0 0 4px #e04800aa}
-.mk.cpt.sel{filter:drop-shadow(0 0 3px #e04800) drop-shadow(0 0 3px #e04800)}
+.mk.cpt.sel{filter:drop-shadow(0 0 2px var(--accent)) drop-shadow(0 0 2px var(--accent))}
 .mk.act{transform:scale(1.45)}
-.nb{position:absolute;left:13px;top:-11px;min-width:18px;padding:0 4px;border-radius:9px;font:600 10.5px/16px Inter,system-ui,sans-serif;font-style:normal;color:#fff;text-align:center;box-shadow:0 0 0 1.5px #fff;pointer-events:none}
+.nb{position:absolute;left:13px;top:-11px;min-width:18px;padding:0 4px;border-radius:9px;font:600 10.5px/16px Inter,system-ui,sans-serif;font-style:normal;color:var(--paper);text-align:center;box-shadow:0 0 0 1.5px var(--paper);pointer-events:none;font-variant-numeric:tabular-nums}
 .pj{width:22px;height:22px;border:3px solid var(--site);border-radius:50%;background:radial-gradient(var(--site) 0 3px,transparent 4px);box-shadow:0 0 0 4px color-mix(in srgb,var(--site) 22%,transparent)}
 .twn{width:8px;height:8px;border-radius:50%;background:var(--text-secondary);border:2px solid var(--surface)}
 .leaflet-tooltip.lbl{background:color-mix(in srgb,var(--surface) 88%,transparent);border:0;box-shadow:none;padding:0 4px;border-radius:4px;font:500 11px var(--font-body);color:var(--foreground)}
@@ -309,7 +312,7 @@ ul.reasons li{margin:3px 0}
 .lyr-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;min-width:38px;padding:0 10px;border:1px solid var(--border);border-radius:var(--radius-control);background:var(--surface);color:var(--foreground);box-shadow:var(--shadow-floating);font:500 13px var(--font-body);cursor:pointer}
 .lyr-btn .i{width:16px;height:16px}.lyr-btn .cur{color:var(--text-secondary);font-weight:400}
 .lyr-pop{position:absolute;right:0;top:46px;width:296px;max-height:calc(100vh - 160px);overflow:auto;padding:12px;border:1px solid var(--border);border-radius:var(--radius-panel);background:var(--surface);box-shadow:var(--shadow-floating);color:var(--foreground)}
-.lyr-h{font-size:11.5px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--text-secondary);margin:2px 2px 8px}
+.lyr-h{font-size:12px;font-weight:500;color:var(--text-secondary);margin:4px 4px 8px}
 .lyr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .lyr-b{display:flex;flex-direction:column;gap:4px;padding:0;border:0;background:none;color:inherit;text-align:start;cursor:pointer;font:inherit;min-width:0}
 .lyr-b .sw{display:block;width:100%;aspect-ratio:1.25;border-radius:9px;border:1px solid var(--border);background-size:cover;background-position:center;box-shadow:inset 0 0 0 0 var(--accent);transition:box-shadow .15s,border-color .15s}
@@ -327,7 +330,7 @@ ul.reasons li{margin:3px 0}
 @media(max-width:600px){.lyr-btn .cur{display:none}.lyr-pop{width:min(296px,calc(100vw - 40px))}}
 .leaflet-control-attribution{background:color-mix(in srgb,var(--surface) 80%,transparent)!important;color:var(--text-secondary)}
 .gl{font:11px var(--font-body);color:var(--text-secondary);white-space:nowrap}
-.sea{font:italic 500 13px var(--font-body);color:var(--accent);opacity:.7;white-space:nowrap}
+.sea{font:500 13px var(--font-body);color:var(--accent);opacity:.7;white-space:nowrap}
 
 /* responsive */
 @media(max-width:1100px){.cmdk-btn{min-width:0}.cmdk-btn span,.cmdk-btn kbd{display:none}.kpi>div{padding:4px 10px}}
@@ -336,10 +339,10 @@ ul.reasons li{margin:3px 0}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 @media print{header.top,#mapw,#split,nav#tabs,#sel,.toasts{display:none!important}main{display:block}#view{overflow:visible}}
 /* ---- v3: gaya monokrom, tombol pil, header kapsul mengambang ---- */
-h1,h2,h3{font-weight:700;letter-spacing:-.03em}
+h1,h2,h3{font-weight:600;letter-spacing:-.02em;text-wrap:balance;overflow-wrap:break-word;min-width:0}
 h2{font-size:22px}h3{font-size:15.5px;font-weight:600;letter-spacing:-.015em}
-#view h2{font-size:24px;letter-spacing:-.035em}
-button{border-radius:999px;border-color:var(--border-strong);box-shadow:0 1px 1px rgb(0 0 0/.03)}
+#view h2{font-size:24px;letter-spacing:-.025em}
+button{border-radius:999px;border-color:var(--border-strong);box-shadow:0 1px 1px var(--hair-shadow)}
 button:hover{background:var(--surface-muted)}
 button.pri{background:var(--foreground);border-color:var(--foreground);color:var(--background)}
 :root:not([data-theme=light]) button.pri{color:var(--background)}
@@ -348,21 +351,32 @@ button.sm{border-radius:999px}
 input,select,textarea{border-color:var(--border-strong)}
 input:focus,select:focus,textarea:focus{border-color:var(--foreground);box-shadow:0 0 0 3px color-mix(in srgb,var(--foreground) 10%,transparent);outline:0}
 header.top{margin:8px 10px 0;border:1px solid var(--border);border-radius:999px;padding:8px 10px 8px 16px;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:var(--shadow-floating)}
-header.top h1{font-size:16px;font-weight:700;letter-spacing:-.03em}
+header.top h1{font-size:16px;font-weight:600;letter-spacing:-.01em}
 nav#tabs a{font-weight:500}
 nav#tabs a.on{color:var(--foreground);font-weight:600}
 nav#tabs .ind{height:2px;background:var(--accent)}
 .badge{background:var(--surface-muted);color:var(--foreground);border:1px solid var(--border);font-weight:500}
 .card{border-radius:var(--radius-panel);background:var(--surface);box-shadow:none}
-.card .big,.big{font-weight:700;letter-spacing:-.035em}
+.card .big,.big{font-weight:600;letter-spacing:-.02em}
 .rec{border-inline-start-color:var(--accent);background:var(--surface)}
+/* v4 polish (unslop + hallmark floor): fokus keyboard, angka tabular, tabel hasil */
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--accent-strong);outline-offset:2px;transition:none}
+html,body{overflow-x:clip}
+td.n,th.n,.kpi b,.big,.n{font-variant-numeric:tabular-nums}
+.ftab{max-width:640px}.ftab th,.ftab td{text-align:end;padding:6px 8px}
+details.section>summary{list-style-position:inside;padding-block:4px}
+details.section>summary:hover{color:var(--accent-strong)}
 .section,details.section{border-radius:var(--radius-panel)}
 .glass{border-radius:var(--radius-panel)}
 .lyr-btn{border-radius:999px}
 #cmdk input{border-radius:var(--radius-control)}
 @media(max-width:900px){header.top{border-radius:var(--radius-panel);margin:6px 6px 0}}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>/* ilustrasi garis @lucasmarkes/hairline (MIT), dimuat hanya saat state kosong tampil; gagal dimuat = ikon biasa */
+(()=>{let mod=null;const mount=()=>{const els=[...document.querySelectorAll('.hl-fig:not([data-on])')];if(!els.length)return;
+ (mod||(mod=import('https://unpkg.com/@lucasmarkes/hairline@0.5.1/dist/index.js'))).then(m=>{const still=!matchMedia('(prefers-reduced-motion: reduce)').matches;els.forEach(el=>{if(el.dataset.on||!el.isConnected)return;el.dataset.on=1;const fn=m[el.dataset.fig];if(!fn)return;try{fn(el,{intensity:.6,play:still,label:el.dataset.label});el.closest('.empty')?.classList.add('hl-on')}catch(e){}})}).catch(()=>{mod=null;els.forEach(el=>el.dataset.on='x')})};
+ new MutationObserver(mount).observe(document,{childList:true,subtree:true})})();
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -495,8 +509,25 @@ nav#tabs .ind{height:2px;background:var(--accent)}
           <label class="f-dp"><span id="fDL">Diameter tiang D</span> (<span data-ul="dia">m</span>)<input id="fD" data-u="dia" type="number" step="any" value="0.4"></label>
           <label class="f-dp">Panjang tiang rencana L (<span data-ul="len">m</span>)<input id="fL" data-u="len" type="number" step="any" value="15"></label>
           <label class="f-dp">Jarak antar tiang s (× D)<input id="fSx" type="number" step="0.1" min="2" value="3"></label>
-          <label class="f-dp">Mutu beton f'c (MPa)<input id="fFc" type="number" step="1" min="15" placeholder="otomatis: 52 spun / 25 bor" inputmode="decimal"></label>
+          <label class="f-dp">Mutu beton f'c (MPa)<input id="fFc" type="number" step="1" min="15" placeholder="otomatis: 52 spun / 30 bor" inputmode="decimal"></label>
+          <label class="f-sh">Bentuk telapak<select id="fShape"><option value="sq">Bujur sangkar</option><option value="rect">Persegi panjang</option></select></label>
+          <label class="f-sh f-rect" hidden>Rasio L/B<input id="fLB" type="number" step="0.1" min="1" value="1.5" inputmode="decimal"></label>
+          <label class="f-dp">SF tekan<input id="fSFc" type="number" step="0.1" min="1.1" value="2.5" inputmode="decimal"></label>
+          <label class="f-dp">SF tarik (cabut)<input id="fSFt" type="number" step="0.1" min="1.1" value="3" inputmode="decimal"></label>
+          <label class="f-dp">Bandingkan diameter (<span data-ul="dia">m</span>)<input id="fDser" placeholder="mis. 0.3, 0.4, 0.5, 0.6" inputmode="decimal"></label>
         </div>
+        <div class="grid f-spun" hidden style="margin-top:12px">
+          <label>Sumber P izin struktur<select id="fPsrc"><option value="ibc">Hitung IBC/ACI 543 (f'c, fpe)</option><option value="man">Input manual (brosur pabrik)</option></select></label>
+          <label>Tebal dinding t (mm)<input id="fTw" type="number" step="5" min="30" placeholder="otomatis per diameter" inputmode="decimal"></label>
+          <label class="f-ibc">Prategang efektif fpe (MPa)<input id="fFpe" type="number" step="0.5" min="0.5" value="5" inputmode="decimal"></label>
+          <label class="f-man" hidden>P izin tekan pabrik (kN)<input id="fPman" type="number" step="any" min="0" inputmode="decimal"></label>
+          <label class="f-man" hidden>T izin tarik pabrik (kN)<input id="fTman" type="number" step="any" min="0" inputmode="decimal"></label>
+        </div>
+        <details class="section f-sh" id="fOvr" style="padding:10px 14px"><summary style="cursor:pointer;font-weight:500">Override parameter tanah (opsional)</summary><p class="note">Kosongkan untuk memakai nilai dari data SI. Nilai diisi berlaku untuk lapisan dari Df sampai Df + 4 m; MAT berlaku untuk seluruh perhitungan pondasi dangkal.</p><div class="grid">
+          <label>MAT (m dari muka tanah)<input id="oMat" type="number" step="0.1" min="0" inputmode="decimal"></label>
+          <label>su (kPa)<input id="oSu" type="number" step="1" min="1" inputmode="decimal"></label>
+          <label>φ' (°)<input id="oPhi" type="number" step="0.5" min="1" max="49" inputmode="decimal"></label>
+          <label>γ (kN/m³)<input id="oG" type="number" step="0.1" min="8" inputmode="decimal"></label></div></details>
         <div class="grid f-hel" hidden style="margin-top:12px"><label style="grid-column:span 2">Diameter helix (<span data-ul="dia">m</span>, pisahkan koma)<input id="fHx" value="0.25, 0.30, 0.35" inputmode="decimal"></label></div>
         <h3 class="f-drive">Data pemancangan (opsional)</h3>
         <div class="grid f-drive"><label><span id="fBpfL">Set kalendering</span> (<span data-ul="set">mm/pukulan</span>)<input id="fBpf" type="number" step="any" min="0"></label><label>Energi palu rated (<span data-ul="energy">kJ</span>)<input id="fE" data-u="energy" type="number" step="any" min="0" placeholder="mis. 60 kJ"></label><label>Efisiensi palu<input id="fEff" type="number" step="0.05" min="0.1" max="1" value="0.8"></label></div>
@@ -655,7 +686,8 @@ function dLayers(inv){
   const lab=(inv.lab||[]).find(s=>s.d>=l.top&&s.d<l.bot);const coh=COH.has(c);
   const su=coh?(lab&&lab.su?lab.su:c==='PT'?Math.max(6,4*N):5*N):null;
   const phi=coh?null:(lab&&lab.phi?lab.phi:Math.min(42,27.1+.3*N-.00054*N*N));
-  return{...l,code:c,N,su,phi,g:lab&&lab.g?lab.g:P[c].g,coh}})}
+  const ov=inv.ovr,hit=ov&&l.bot>ov.z0&&l.top<ov.z1;
+  return{...l,code:c,N,su:hit&&coh&&ov.su!=null?ov.su:su,phi:hit&&!coh&&ov.phi!=null?ov.phi:phi,g:hit&&ov.g!=null?ov.g:(lab&&lab.g?lab.g:P[c].g),coh}})}
 /* tegangan vertikal efektif, integrasi eksak per batas lapisan dan MAT */
 function sigv(inv,z){const L=dLayers(inv),gw=inv.gwl??1,br=[0,z,gw,...L.flatMap(l=>[l.top,l.bot])].filter(x=>x>=0&&x<=z).sort((a,b)=>a-b);let s=0;
  for(let i=1;i<br.length;i++){const a=br[i-1],b=br[i];if(b-a<1e-9)continue;const m=(a+b)/2,l=L.find(l=>m>=l.top&&m<l.bot)||L.at(-1);s+=(l.g-(m>=gw?9.81:0))*(b-a)}return Math.max(s,1)}
@@ -875,34 +907,39 @@ function ktAuto(D){const d=D/.0254;if(d<=1.76)return 10*3.28084;if(d<=2.9)return
 function helixList(o){return String(o.hx||'').split(/[;,\s]+/).map(fnum).filter(x=>isFinite(x)&&x>0).map(x=>toSI('dia',x)).filter(x=>x<3).sort((a,b)=>a-b)}
 function calcFound(inv,o){
  const L=dLayers(inv),np=nProf(inv),at=z=>L.find(l=>z>=l.top&&z<l.bot)||L.at(-1),Nz=(a,b)=>{const p=np.filter(p=>p.d>=a&&p.d<=b);return p.length?avg(p.map(p=>p.n)):at((a+b)/2).N};
- const qa=B=>{const z=o.Df+B/2,l=at(z);if(l.coh){const Nc=Math.min(9,5*(1+.2*o.Df/B)*1.2);return{q:Nc*l.su/o.FS,m:'Skempton (su)',l}}const N=Nz(o.Df,o.Df+B),Kd=Math.min(1.33,1+.33*o.Df/B);return{q:(B<=1.2?N/.05:N/.08*((B+.3)/B)**2)*Kd,m:'Meyerhof-Bowles (N-SPT, penurunan 25 mm)',l}};
- let Breq=null,qB=null;for(let B=.6;B<=6.001;B+=.05){const r=qa(B);if(r.q*B*B>=o.P){Breq=B;qB=r;break}}
+ const LB=o.LB||1,qa=B=>{const z=o.Df+B/2,l=at(z);if(l.coh){const Nc=5*(1+.2*Math.min(o.Df/B,2.5))*(1+.2/LB);return{q:Nc*l.su/o.FS,m:'Skempton (su)',l}}const N=Nz(o.Df,o.Df+B),Kd=Math.min(1.33,1+.33*o.Df/B);return{q:(B<=1.2?N/.05:N/.08*((B+.3)/B)**2)*Kd,m:'Meyerhof-Bowles (N-SPT, penurunan 25 mm)',l}};
+ let Breq=null,qB=null;for(let B=.6;B<=6.001;B+=.05){const r=qa(B);if(r.q*B*B*LB>=o.P){Breq=B;qB=r;break}}
  const Bc=Breq??6,soft=L.filter(l=>(l.code==='PT'||l.code==='CLs')&&l.top<o.Df+2*Bc).reduce((s,l)=>s+Math.min(l.bot,o.Df+2*Bc)-Math.max(l.top,o.Df),0);
  const phiOf=l=>l.phi||clamp(27.1+.3*l.N-.00054*l.N*l.N,28,40);
  /* API RP2GEO (pasir) berdasarkan kepadatan dari N-SPT: [delta, fmax kPa, Nq, qmax kPa] */
  const apiSand=N=>N<4?[15,47.8,8,1900]:N<10?[20,67,12,2900]:N<30?[25,81.3,20,4800]:N<50?[30,95.7,40,9600]:[35,114.8,50,12000];/* API RP2A/RP2GEO tabel pasir: sangat lepas, lepas, sedang, padat, sangat padat */
- const hx=helixList(o),FSp=o.pile==='helical'?2:2.5;
+ const hx=helixList(o),FSp=o.pile==='helical'?2:(o.SFc||2.5),FSt=o.SFt||3;
  /* batas kapasitas struktur tiang: spun pile ACI 543R fc = 0,33f'c − 0,27fpe (fpe 5 MPa) pada luas netto; bored pile 0,25f'c·Ag */
- const tSp=D=>D<=.3?.06:D<=.35?.065:D<=.4?.075:D<=.45?.08:D<=.5?.09:D<=.6?.1:.12,fc=o.fc>0?o.fc:o.pile==='driven'?52:25;
- const st=o.pile==='driven'?{fc,A:Math.PI/4*(o.D**2-Math.max(0,o.D-2*tSp(o.D))**2),sa:.33*fc-.27*5,t:tSp(o.D)}:o.pile==='bored'?{fc,A:Math.PI/4*o.D**2,sa:.25*fc}:null;
- const Pst=st?st.sa*1000*st.A:Infinity;
+ const tSp=D=>D<=.3?.06:D<=.35?.065:D<=.4?.075:D<=.45?.08:D<=.5?.09:D<=.6?.1:.12,fc=o.fc>0?o.fc:o.pile==='driven'?52:30,fpe=o.fpe||5;
+ const tw=o.pile==='driven'?Math.min(o.tw>0?o.tw:tSp(o.D),o.D/2-.005):0;
+ const st=o.pile==='driven'?{fc,fpe,A:Math.PI/4*(o.D**2-Math.max(0,o.D-2*tw)**2),sa:.33*fc-.27*fpe,t:tw,man:o.psrc==='man'&&o.Pman>0}:o.pile==='bored'?{fc,A:Math.PI/4*o.D**2,sa:.25*fc}:null;
+ const Pst=st?(st.man?o.Pman:st.sa*1000*st.A):Infinity;
+ /* tarik struktur: spun = gaya dekompresi fpe·A (atau T izin pabrik); bored bergantung tulangan, tidak dibatasi di sini */
+ const Tst=o.pile==='driven'?(o.psrc==='man'&&o.Tman>0?o.Tman:fpe*1000*st.A):Infinity;if(st)st.Tdec=o.pile==='driven'?fpe*1000*st.A:null;
+ const Wpu=st?st.A:Math.PI*o.D*o.D/4;
  const pile=Lp=>{let Qs=0,nsf=0,Qb=0;const per=Math.PI*o.D,Ab=Math.PI*o.D*o.D/4;
   if(o.pile==='helical'){/* metode daya dukung individual tiap helix (spasi >= 3D), gesekan shaft diabaikan */
    const hs=hx.length?hx:[.3];let z=Lp;[...hs].reverse().forEach((Dh,i)=>{if(i)z-=3*hs[hs.length-i];if(z<=.5)return;const l=at(z),A=Math.PI*(Dh*Dh-o.D*o.D)/4,sv=sigv(inv,z);let q;
     if(l.code==='PT')q=0;else if(l.coh)q=9*l.su;else{const p=phiOf(l)*Math.PI/180,Nq=Math.exp(Math.PI*Math.tan(p))*Math.tan(Math.PI/4+p/2)**2;q=Math.min(sv*Nq,12000)}
     Qb+=q*Math.max(A,0)});
    for(let y=.125;y<Lp;y+=.25)if(at(y).code==='PT')nsf+=5*per*.25;
-   return{Qs:0,Qb,Qu:Qb,Qa:Qb/FSp,Qgeo:Qb/FSp,Pst,nsf}}
-  for(let z=.125;z<Lp;z+=.25){const l=at(z),sv=sigv(inv,z);let fs;
+   return{Qs:0,Qb,Qu:Qb,Qa:Qb/FSp,Qgeo:Qb/FSp,Pst,nsf,Qt:Qb,Qpa:Qb/FSp,Tst:Infinity,gov:"geoteknik"}}
+  let Qts=0;for(let z=.125;z<Lp;z+=.25){const l=at(z),sv=sigv(inv,z);let fs;
    if(l.code==='PT'){fs=0;nsf+=5*per*.25}
    else if(l.coh){const psi=l.su/sv,a=o.pile==='bored'?.55:Math.min(1,psi<=1?.5*psi**-.5:.5*psi**-.25);fs=o.pile==='bored'&&(z<1.5||z>Lp-o.D)?0:a*l.su}/* API α; bored O'Neill-Reese α 0,55, 1,5 m atas dan 1D bawah diabaikan */
    else if(o.pile==='steel'){const[dl,fm]=apiSand(l.N);fs=Math.min(.8*sv*Math.tan(dl*Math.PI/180),fm)}
    else{const N=l.N,b0=1.5-.245*Math.sqrt(z);fs=o.pile==='driven'?Math.min(2*N,100):Math.min((N<15?N/15*b0:clamp(b0,.25,1.2))*sv,190)}/* β O'Neill-Reese 1999, reduksi N60/15 untuk N < 15 */
-   Qs+=fs*per*.25}
+   Qs+=fs*per*.25;Qts+=fs*per*.25*(l.coh?1:.75)}
   const lt=at(Lp),Nt=Nz(Lp-1.5,Lp+1.5),svt=sigv(inv,Lp);let qb;
   if(lt.coh)qb=9*lt.su;else if(o.pile==='steel'){const[,,Nq,qm]=apiSand(Nt);qb=Math.min(Nq*svt,qm)}else qb=o.pile==='driven'?Math.min(40*Nt*Lp/o.D,400*Nt):Math.min(57.5*Nt,4300);
-  Qb=qb*Ab;return{Qs,Qb,Qu:Qs+Qb,Qa:Math.min((Qs+Qb)/FSp,Pst),Qgeo:(Qs+Qb)/FSp,Pst,nsf}};
- const pl=pile(o.L),curve=[];for(let Lp=Math.min(4,Math.max(1,Math.floor(o.L)));Lp<=Math.max(o.L,inv.depth,4);Lp+=1)curve.push({L:Lp,Qa:pile(Lp).Qa});
+  Qb=qb*Ab;const gw=inv.gwl??1,Wp=Wpu*(24*Lp-9.81*Math.max(0,Lp-gw)),Qt=Qts+Wp,Qtg=Qt/FSt;
+  return{Qs,Qb,Qu:Qs+Qb,Qa:Math.min((Qs+Qb)/FSp,Pst),Qgeo:(Qs+Qb)/FSp,Pst,nsf,Qt,Wp,Qtg,Qpa:Math.min(Qtg,Tst),Tst,gov:(Qs+Qb)/FSp>Pst?'struktur':'geoteknik'}};/* tarik: selimut (granular × 0,75) + berat tiang efektif (Tomlinson) */
+ const pl=pile(o.L),curve=[];for(let Lp=Math.min(4,Math.max(1,Math.floor(o.L)));Lp<=Math.min(75,Math.max(o.L,inv.depth,4));Lp+=1){const q=pile(Lp);curve.push({L:Lp,Qa:q.Qa,Qgeo:q.Qgeo,Qpa:q.Qpa,gov:q.gov,code:at(Lp-.01).code})}
  /* verifikasi lapangan */
  const field={};
  if((o.pile==='driven'||o.pile==='steel')&&o.bpf>0&&o.E>0){const Ed=o.E*737.562*o.eff,Nb=o.bpf/12,s=12/o.bpf;
@@ -924,7 +961,7 @@ function calcFound(inv,o){
  if(o.L>inv.depth)why.push(`Panjang tiang (${UF('len',o.L)}) melebihi kedalaman investigasi (${UF('len',inv.depth)}): ekstrapolasi, perlu boring lebih dalam.`);
  /* kelompok tiang: jarak, susunan pile cap, efisiensi Converse-Labarre, panjang perlu */
  const Dsp=o.pile==='helical'?Math.max(o.D,...(hx.length?hx:[.3])):o.D,sx=o.sx>0?o.sx:3,s=sx*Dsp,e=Math.max(o.D,Dsp/2+.15),th=Math.atan(Dsp/s)*180/Math.PI;
- const lay=n=>{if(n===1)return{n,lbl:'1 tiang',m1:1,m2:1,Eg:1,Bx:Dsp+2*e,By:Dsp+2*e};
+ const lay=n=>{if(n===1)return{n,lbl:'1 tiang',m1:1,m2:1,Eg:1,Bx:2*e,By:2*e};
   if(n===3)return{n,lbl:'3 tiang (segitiga)',m1:2,m2:2,tri:1,Eg:1-th*(2*1+2*1)/(90*4),Bx:s+2*e,By:s*Math.sqrt(3)/2+2*e};
   const g={2:[1,2],4:[2,2],6:[2,3],9:[3,3],12:[3,4],16:[4,4],20:[4,5],25:[5,5]}[n],[m1,m2]=g;
   return{n,lbl:m1===1?`${n} tiang (1 baris)`:`${m1} × ${m2} tiang`,m1,m2,Eg:1-th*((m2-1)*m1+(m1-1)*m2)/(90*m1*m2),Bx:(m2-1)*s+2*e,By:(m1-1)*s+2*e}};
@@ -934,11 +971,17 @@ function calcFound(inv,o){
  const gSel=o.P>0?opts.find(g=>g.n*g.Eg*pl.Qa>=o.P)||null:null;
  const tip=at(o.L),capT=Math.max(.5,Math.ceil((2*o.D+.1)*20)/20),S=summary(inv);
  const grp={Dsp,sx,s,e,th,opts,sel:gSel,Lr:gSel?gSel.Lr:null,Qg:gSel?gSel.n*gSel.Eg*pl.Qa:null,capT,tip,hard:S.hard,Lmin,Lmax,qper:gSel?o.P/(gSel.n*gSel.Eg):null};
- return{qB,Breq,soft,pl,curve,usePile,why,top6,field,FSp,hx,grp,st,Pst}}
+ return{qB,Breq,soft,pl,curve,usePile,why,top6,field,FSp,FSt,hx,grp,st,Pst,Tst,LB}}
 const gU=(s,k)=>{const e=$(s);if(e.dataset.si!==undefined&&e.value.trim()!=='')return +e.dataset.si;const v=fnum(e.value);return isFinite(v)?toSI(k,v):NaN};
 function foundInputs(){const P=gU('#fP','force'),Df=gU('#fDf','len'),D=gU('#fD','dia'),Lp=gU('#fL','len'),sv=fnum($('#fBpf').value);
  return{P:P>0?P:0,Df:Df>0?Df:1,FS:fnum($('#fFS').value)||3,pile:$('#fPile').value,D:D>0?D:.4,L:Lp>0?Lp:10,type:$('#fType').value,
- hx:$('#fHx').value,bpf:sv>0?setToBpf(sv):0,E:gU('#fE','energy')||0,eff:fnum($('#fEff').value)||.8,hyd:gU('#fPsi','hyd')||0,tf:gU('#fTf','tfac')||0,T:gU('#fTq','torque')||0,kt:gU('#fKt','kt')||0,drive:$('#fDrv').value,sx:fnum($('#fSx').value)||3,fc:fnum($('#fFc').value)||0,mode:FMODE}}
+ hx:$('#fHx').value,bpf:sv>0?setToBpf(sv):0,E:gU('#fE','energy')||0,eff:fnum($('#fEff').value)||.8,hyd:gU('#fPsi','hyd')||0,tf:gU('#fTf','tfac')||0,T:gU('#fTq','torque')||0,kt:gU('#fKt','kt')||0,drive:$('#fDrv').value,sx:fnum($('#fSx').value)||3,fc:fnum($('#fFc').value)||0,mode:FMODE,
+ shape:$('#fShape').value,LB:$('#fShape').value==='rect'?Math.max(1,fnum($('#fLB').value)||1):1,SFc:Math.max(1.1,fnum($('#fSFc').value)||2.5),SFt:Math.max(1.1,fnum($('#fSFt').value)||3),
+ psrc:$('#fPsrc').value,tw:(fnum($('#fTw').value)||0)/1000,fpe:fnum($('#fFpe').value)||5,Pman:fnum($('#fPman').value)||0,Tman:fnum($('#fTman').value)||0,
+ Dser:String($('#fDser').value||'').split(/[;,\s]+/).map(fnum).filter(x=>x>0&&x<4).map(x=>toSI('dia',x)).slice(0,6),
+ ovr:(()=>{const v=id=>{const x=fnum($(id).value);return isFinite(x)&&$(id).value.trim()!==''?x:null};return{gwl:v('#oMat'),su:v('#oSu'),phi:v('#oPhi'),g:v('#oG')}})()}}
+/* override parameter tanah: salinan titik dengan MAT dan parameter zona pengaruh diganti */
+function invOvr(inv,o){const v=o.ovr||{};if(v.gwl==null&&v.su==null&&v.phi==null&&v.g==null)return inv;const B=o.Bz||2;return{...inv,gwl:v.gwl??inv.gwl,ovr:{z0:o.Df,z1:o.Df+2*B,su:v.su,phi:v.phi,g:v.g}}}
 function setU(s,k,si){const e=$(s);if(si===''||si==null||!isFinite(si)){e.value='';delete e.dataset.si}else{e.value=rnd4(fromSI(k,si));e.dataset.si=si}}
 function unitLabels(){document.querySelectorAll('[data-ul]').forEach(e=>e.textContent=uu(e.dataset.ul));$('#fBpfL').textContent=FU==='Imperial'?'Pukulan per foot':'Set kalendering';
  $('#fBpf').placeholder=FU==='Imperial'?'mis. 40':'mis. 7,6';$('#fKt').placeholder='otomatis: '+rnd4(fromSI('kt',ktAuto(gU('#fD','dia')||.089)));
@@ -954,6 +997,8 @@ function foundVis(){const p=$('#fPile').value,dr=p==='driven'||p==='steel',hl=p=
 function fModeVis(em){const dp=em==='deep',p=$('#fPile').value;
  document.querySelectorAll('#t-pondasi .f-sh').forEach(e=>e.hidden=dp);document.querySelectorAll('#t-pondasi .f-dp').forEach(e=>e.hidden=!dp);
  document.querySelectorAll('.f-drive').forEach(e=>e.hidden=!dp||!(p==='driven'||p==='steel'));document.querySelectorAll('.f-hel').forEach(e=>e.hidden=!dp||p!=='helical');
+ document.querySelectorAll('#t-pondasi .f-rect').forEach(e=>e.hidden=dp||$('#fShape').value!=='rect');
+ const sp=dp&&p==='driven',man=$('#fPsrc').value==='man';document.querySelectorAll('#t-pondasi .f-spun').forEach(e=>e.hidden=!sp);document.querySelectorAll('#t-pondasi .f-ibc').forEach(e=>e.hidden=man);document.querySelectorAll('#t-pondasi .f-man').forEach(e=>e.hidden=!man);
  $('#fDfL').textContent=dp?'Dasar pile cap Df':'Kedalaman dasar telapak Df';
  $('#fModeN').textContent=FMODE==='auto'?`Tipe pondasi: otomatis (${dp?'dalam':'dangkal'}, mengikuti rekomendasi)`:'Tipe pondasi: dipilih manual';
  const g=$('#fMode');g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-checked',b.dataset.v===FMODE));if(window.UI&&UI.seg)UI.seg(g)}
@@ -961,13 +1006,17 @@ function capSvg(gs,g){const W=300,pad=24,sc=(W-2*pad)/Math.max(gs.Bx,gs.By),w=gs
  if(gs.tri){pts.push([g.e,gs.By-g.e],[g.e+g.s,gs.By-g.e],[g.e+g.s/2,gs.By-g.e-g.s*Math.sqrt(3)/2])}else for(let i=0;i<gs.m1;i++)for(let j=0;j<gs.m2;j++)pts.push([g.e+j*g.s,g.e+i*g.s]);
  const dim=gs.n>1?`<text x="${W/2}" y="${y0+h+16}" font-size="11" text-anchor="middle" fill="var(--mut)">${UF('len',gs.Bx)} · s = ${UF('len',g.s)}</text>`:`<text x="${W/2}" y="${y0+h+16}" font-size="11" text-anchor="middle" fill="var(--mut)">${UF('len',gs.Bx)}</text>`;
  return`<svg viewBox="0 0 ${W} ${H}" style="max-width:320px" role="img" aria-label="Denah pile cap"><text x="${W/2}" y="14" font-size="12" font-weight="600" text-anchor="middle" fill="var(--ink)">Denah pile cap: ${esc(gs.lbl)}</text><rect x="${x0}" y="${y0+4}" width="${w}" height="${h}" fill="none" stroke="var(--ink)" stroke-width="1.4"/>${pts.map(([x,y])=>`<circle cx="${x0+x*sc}" cy="${y0+4+y*sc}" r="${r}" fill="#1240e0" fill-opacity=".25" stroke="#1240e0"/>`).join('')}<circle cx="${W/2}" cy="${y0+4+h/2}" r="3" fill="#e2581f"/>${dim}</svg>`}
-function drawFound(){if(window.UI&&UI.seg)UI.seg($('#fUnit'));const inv=byId($('#fRef').value);if(!inv){$('#fOut').innerHTML='';return}
- const o=foundInputs(),r=calcFound(inv,o),d=hav(proj.lat,proj.lon,inv.lat,inv.lon),conf=d<.5?'Tinggi':d<2?'Sedang':'Rendah';
- const nP=Math.ceil(o.P/r.pl.Qa),cq=r.curve.map(c=>fromSI('force',c.Qa)),mx=Math.max(...cq,1e-9),W=560,H=220,X=v=>50+v/mx*(W-70),Lmax=r.curve.at(-1).L,L0=r.curve[0].L,Y=z=>20+(z-L0)/Math.max(1,(Lmax-L0))*(H-40);
+function drawFound(){if(window.UI&&UI.seg)UI.seg($('#fUnit'));const inv0=byId($('#fRef').value);if(!inv0){$('#fOut').innerHTML='';return}
+ const o=foundInputs();let inv=invOvr(inv0,o),r=calcFound(inv,o);if(inv!==inv0&&effMode(o,r)==='deep'){inv=inv0;r=calcFound(inv,o)}const ovOn=inv!==inv0;
+ const d=hav(proj.lat,proj.lon,inv.lat,inv.lon),conf=d<.5?'Tinggi':d<2?'Sedang':'Rendah';
+ const SC=['var(--ink)','var(--mut)','#9a9a9a','#b5b5b5','#cfcfcf'],DA=['6 3','2 3','9 3 2 3','4 4','1 2'],ser=[{D:o.D,curve:r.curve,cur:1},...o.Dser.filter(x=>Math.abs(x-o.D)>1e-4&&o.pile!=='helical').map(D=>({D,curve:calcFound(inv,{...o,D,psrc:'ibc',tw:0}).curve}))].sort((a,b)=>a.D-b.D);
+ const cq=r.curve.map(c=>fromSI('force',c.Qa)),mx=Math.max(...ser.flatMap(x=>x.curve.map(c=>fromSI('force',c.Qa))),1e-9),W=560,H=220,X=v=>50+v/mx*(W-70),Lmax=r.curve.at(-1).L,L0=r.curve[0].L,Y=z=>20+(z-L0)/Math.max(1,(Lmax-L0))*(H-40);
  let cv=`<svg viewBox="0 0 ${W} ${H+20}" role="img" aria-label="Kapasitas izin tiang terhadap panjang"><text x="50" y="12" font-size="12" font-weight="600" fill="var(--ink)">Kapasitas izin tiang tunggal vs panjang (${esc(PILE[o.pile])})</text>`;
  for(let z=5;z<=Lmax;z+=5)cv+=`<line x1="50" x2="${W-20}" y1="${Y(z)}" y2="${Y(z)}" stroke="var(--line)"/><text x="44" y="${Y(z)+4}" font-size="11" text-anchor="end" fill="var(--mut)">${f(fromSI('len',z),FU==='Imperial'?0:0)} ${uu('len')}</text>`;
  const st=Math.pow(10,Math.floor(Math.log10(mx)));for(let v=0;v<=mx;v+=st*(mx/st>5?2:1))cv+=`<text x="${X(v)}" y="${H+14}" font-size="11" text-anchor="middle" fill="var(--mut)">${+v.toPrecision(3)}</text>`;
- cv+=`<polyline fill="none" stroke="#1240e0" stroke-width="2" points="${r.curve.map((c,i)=>X(cq[i])+','+Y(c.L)).join(' ')}"/><circle cx="${X(fromSI('force',r.pl.Qa))}" cy="${Y(o.L)}" r="5" fill="#e2581f"/>${r.grp.qper&&fromSI('force',r.grp.qper)<=mx?`<line x1="${X(fromSI('force',r.grp.qper))}" x2="${X(fromSI('force',r.grp.qper))}" y1="20" y2="${H-20}" stroke="#e2581f" stroke-dasharray="5 4"/><text x="${X(fromSI('force',r.grp.qper))+4}" y="${H-24}" font-size="11" fill="#e2581f">kebutuhan per tiang</text>`:''}<text x="${W-20}" y="${H+14}" font-size="11" text-anchor="end" fill="var(--mut)">Qall (${uu('force')})</text></svg>`;
+ let k=0;ser.forEach(x=>{if(x.cur){x.col='var(--co2)';x.da=''}else{x.col=SC[k%SC.length];x.da=` stroke-dasharray="${DA[k%DA.length]}"`;k++}});ser.forEach(x=>{cv+=`<polyline fill="none" stroke="${x.col}" stroke-width="${x.cur?2.4:1.6}"${x.da} points="${x.curve.map(c=>X(fromSI('force',c.Qa))+','+Y(c.L)).join(' ')}"/>`});
+ if(ser.length>1)cv+=ser.map((x,i)=>`<g transform="translate(${W-150},${30+i*16})"><line x1="0" x2="18" y1="0" y2="0" stroke="${x.col}" stroke-width="2.4"${x.da}/><text x="24" y="4" font-size="11" fill="var(--ink)">Ø ${UF('dia',x.D)}${x.cur?' (rencana)':''}</text></g>`).join('');
+ cv+=`<circle cx="${X(fromSI('force',r.pl.Qa))}" cy="${Y(o.L)}" r="5" fill="#e04800"/>${r.grp.qper&&fromSI('force',r.grp.qper)<=mx?`<line x1="${X(fromSI('force',r.grp.qper))}" x2="${X(fromSI('force',r.grp.qper))}" y1="20" y2="${H-20}" stroke="#e04800" stroke-dasharray="5 4"/><text x="${X(fromSI('force',r.grp.qper))+4}" y="${H-24}" font-size="11" fill="#e04800">kebutuhan per tiang</text>`:''}<text x="${W-20}" y="${H+14}" font-size="11" text-anchor="end" fill="var(--mut)">Qall (${uu('force')})</text></svg>`;
  const fd=r.field.drive,ft=r.field.torque,hel=o.pile==='helical',setTxt=FU==='Imperial'?`${f(o.bpf,0)} pukulan/ft`:`set ${f(bpfToSet(o.bpf),1)} mm/pukulan (${f(o.bpf,0)} pukulan/ft)`;
  const fieldHtml=fd?`<h3>Verifikasi dari data pemancangan</h3><div class="cards"><div class="card"><div class="l">FHWA modified Gates · ${setTxt}</div><div class="big">${UF('force',fd.Qa)}</div><div class="l">Ru ${UF('force',fd.Ru)}, FS 3,5 · energi efektif ${UF('energy',o.E*o.eff)} (${UF('energy',o.E)} × ${f(o.eff,2)})</div></div><div class="card"><div class="l">Engineering News (ENR, pembanding)</div><div class="big">${UF('force',fd.enr)}</div><div class="l">set ${f(fd.s*25.4,1)} mm (${f(fd.s,3)} in) per pukulan, FS 6 sudah termasuk</div></div><div class="card"><div class="l">Perbandingan dengan statis</div><div class="big">${f(fd.Qa/r.pl.Qa*100,0)}%</div><div class="l">Gates / statis (${UF('force',r.pl.Qa)})</div></div></div>`
  :ft?`<h3>Verifikasi dari torsi instalasi</h3>${ft.warn.length?`<div class="disc"><b>Periksa input.</b> ${ft.warn.map(esc).join(' ')}</div>`:''}<div class="cards"><div class="card"><div class="l">Qu = Kt × T (ICC-ES AC358)</div><div class="big">${UF('force',ft.Qa)}</div><div class="l">Qu ${UF('force',ft.Qu)}, FS 2</div></div><div class="card"><div class="l">Torsi instalasi akhir</div><div class="big">${UF('torque',ft.T)}</div><div class="l">${ft.fromP?`${UF('hyd',o.hyd)} × ${UF('tfac',o.tf,3)}`:'input langsung'} · ${f(ft.T,0)} N·m = ${f(ft.T/1.35582,0)} ft-lb</div></div><div class="card"><div class="l">Faktor korelasi Kt</div><div class="big">${UF('kt',ft.Kt,1)}</div><div class="l">${ft.auto?'otomatis dari diameter shaft':'input'} · ${f(ft.Kt/3.28084,1)} /ft</div></div><div class="card"><div class="l">Perbandingan dengan statis</div><div class="big">${f(ft.Qa/r.pl.Qa*100,0)}%</div><div class="l">torsi / individual bearing (${UF('force',r.pl.Qa)})</div></div></div>`
@@ -977,18 +1026,22 @@ function drawFound(){if(window.UI&&UI.seg)UI.seg($('#fUnit'));const inv=byId($('
  const clash=o.mode!=='auto'&&(o.mode==='deep')!==r.usePile?`<div class="disc"><b>Pilihan berbeda dari rekomendasi.</b> Anda memilih ${LBL[em]}, sedangkan screening menyarankan ${r.usePile?LBL.deep:LBL.shallow}. Hasil di bawah tetap dihitung untuk ${LBL[em]}.</div>`:'';
  const head=`<div class="rec ${r.usePile?'pile':''}"><div class="note">Rekomendasi screening untuk ${esc(o.type.toLowerCase())} · referensi ${esc(inv.id)} (${f(d,2)} km, keyakinan ${conf}) · satuan ${FU}</div><div class="big" style="margin:4px 0">${r.usePile?'Pertimbangkan pondasi dalam (tiang)':'Pondasi dangkal memungkinkan'}</div><ul class="reasons">${r.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>${clash}<h3>Hasil untuk ${LBL[em]}${o.mode==='auto'?' (otomatis)':''}</h3>`;
  let body;
- if(!deep){const qc=r.Breq?o.P/(r.Breq*r.Breq):null;
-  body=`<div class="cards"><div class="card"><div class="l">Daya dukung izin dangkal</div><div class="big">${r.qB?UF('press',r.qB.q):'–'}</div><div class="l">${r.qB?esc(r.qB.m)+', FS '+o.FS:'tidak memenuhi hingga B = '+UF('len',6)}</div></div>
- <div class="card"><div class="l">Ukuran telapak (bujur sangkar) untuk P = ${UF('force',o.P)}</div><div class="big">${r.Breq?UF('len',r.Breq)+' × '+UF('len',r.Breq):'> '+UF('len',6)}</div><div class="l">dasar telapak di Df = ${UF('len',o.Df)}</div></div>
- <div class="card"><div class="l">Tekanan kontak</div><div class="big">${qc?UF('press',qc):'–'}</div><div class="l">P / B² ≤ q izin</div></div>
+ if(!deep){const LB=r.LB||1,Lr=r.Breq?r.Breq*LB:null,qc=r.Breq?o.P/(r.Breq*Lr):null,shp=LB>1?`persegi panjang L/B ${f(LB,2)}`:'bujur sangkar';
+  body=`${ovOn?`<div class="disc"><b>Override parameter tanah aktif.</b> ${[o.ovr.gwl!=null?'MAT '+UF('len',o.ovr.gwl):'',o.ovr.su!=null?'su '+f(o.ovr.su,0)+' kPa':'',o.ovr.phi!=null?"φ' "+f(o.ovr.phi,1)+'°':'',o.ovr.g!=null?'γ '+f(o.ovr.g,1)+' kN/m³':''].filter(Boolean).join(', ')} menggantikan data SI.</div>`:inv.gwl==null?'<div class="disc"><b>MAT tidak tercatat</b> di titik ini: dipakai 1 m dari muka tanah. Isi override MAT bila ada data.</div>':''}<div class="cards"><div class="card"><div class="l">Daya dukung izin dangkal</div><div class="big">${r.qB?UF('press',r.qB.q):'–'}</div><div class="l">${r.qB?esc(r.qB.m)+', FS '+o.FS:'tidak memenuhi hingga B = '+UF('len',6)}</div></div>
+ <div class="card"><div class="l">Ukuran telapak (${shp}) untuk P = ${UF('force',o.P)}</div><div class="big">${r.Breq?UF('len',r.Breq)+' × '+UF('len',Lr):'> '+UF('len',6)}</div><div class="l">B × L, dasar telapak di Df = ${UF('len',o.Df)}</div></div>
+ <div class="card"><div class="l">Tekanan kontak</div><div class="big">${qc?UF('press',qc):'–'}</div><div class="l">P / (B·L) ≤ q izin</div></div>
  <div class="card"><div class="l">Tanah kompresibel di zona pengaruh</div><div class="big">${UF('len',r.soft)}</div><div class="l">Df sampai Df + 2B (gambut/lempung lunak)${r.soft>=1?': hitung penurunan konsolidasi':''}</div></div></div>
- ${r.Breq?(()=>{const c=shallowChecks(inv,o,r.Breq);return`<h3>Kontrol tambahan</h3><div class="cards"><div class="card"><div class="l">Keruntuhan geser umum (AASHTO LRFD 2012, faktor MAT Cw), FS ${o.FS}</div><div class="big">${UF('press',c.qa)}</div><div class="l">${esc(c.meth)} · qult ${UF('press',c.qu)} · LRFD φb ${f(c.phiB,2)}: qR ${UF('press',c.qR)} · tekanan kontak ${UF('press',c.q)} ${c.ok?'✓ aman':'✕ melebihi'}</div></div><div class="card"><div class="l">Penurunan segera (Schmertmann 1978)</div><div class="big">${f(c.s0,0)} mm</div><div class="l">${f(c.sT,0)} mm dengan rangkak ${AN.t} tahun (C2 ${f(c.C2,2)}) · ${esc(c.src)}</div></div></div>${!c.ok||c.sT>25?`<div class="disc"><b>Periksa ulang.</b> ${!c.ok?'Tekanan kontak melebihi daya dukung izin keruntuhan geser. ':''}${c.sT>25?'Penurunan perkiraan lebih dari 25 mm (batas umum telapak terpisah). ':''}Perbesar telapak, perdalam Df, atau pertimbangkan pondasi dalam.</div>`:''}`})():''}
- <p class="note">Penurunan: q izin granular sudah dibatasi untuk penurunan ±25 mm (Meyerhof-Bowles); dikontrol juga dengan Schmertmann. Penurunan konsolidasi gambut/lempung lunak belum termasuk: hitung dari uji oedometer (Cc, Cα). FS 3 untuk daya dukung pondasi dangkal sesuai SNI 8460:2017.</p>`}
+ ${r.Breq?(()=>{const c=shallowChecks(inv,o,r.Breq),F=c.F,t=x=>x/9.80665;return`<h3>Keruntuhan geser umum (AASHTO LRFD 2012)</h3><div class="cards"><div class="card"><div class="l">qn = c·Nc·sc + γ·Df·Nq·Cwq·sq·dq + ½·γ·B·Nγ·Cwγ·sγ</div><div class="big">${UF('press',c.qu)}</div><div class="l">${esc(c.meth)}${c.dr?` · menentukan: ${c.dr.qn<c.qUndr?'drained (jangka panjang)':'undrained'}`:''}</div></div><div class="card"><div class="l">q izin = qn / FS ${o.FS}</div><div class="big">${UF('press',c.qa)}</div><div class="l">tekanan kontak ${UF('press',c.q)} ${c.ok?'✓ aman':'✕ melebihi'} · LRFD φb ${f(c.phiB,2)}: qR ${UF('press',c.qR)}</div></div><div class="card"><div class="l">Q izin telapak = q izin × B × L</div><div class="big">${UF('force',c.Qall)}</div><div class="l">≈ ${f(t(c.Qall),1)} ton · luas ${f(c.A,2)} m² · beban ${UF('force',o.P)} ${c.Qall>=o.P?'✓':'✕'}</div></div><div class="card"><div class="l">Penurunan segera (Schmertmann 1978)</div><div class="big">${f(c.s0,0)} mm</div><div class="l">${f(c.sT,0)} mm dengan rangkak ${AN.t} tahun (C2 ${f(c.C2,2)}) · ${esc(c.src)}</div></div></div>
+ <div class="scroll"><table class="ftab"><thead><tr><th>Nc</th><th>Nq</th><th>Nγ</th><th>sc</th><th>sq</th><th>sγ</th><th>dq</th><th>Cwq</th><th>Cwγ</th></tr></thead><tbody><tr>${[F.Nc,F.Nq,F.Ng,F.sc,F.sq,F.sg,F.dq,F.Cwq,F.Cwg].map(v=>`<td class="n">${f(v,2)}</td>`).join('')}</tr></tbody></table></div>
+ ${c.dr?`<div class="cards"><div class="card"><div class="l">Kontrol drained jangka panjang (lempung), c' = 0, φ' ${f(c.dr.phi,0)}°</div><div class="big">${UF('press',c.dr.qa)}</div><div class="l">qn ${UF('press',c.dr.qn)} (Nq ${f(c.dr.Nq,1)}, Nγ ${f(c.dr.Ng,1)}) · undrained qn ${UF('press',c.qUndr)} · dipakai nilai terkecil${o.ovr&&o.ovr.phi!=null?'':". φ' 26° asumsi, isi override φ bila ada data CU/CD"}</div></div></div>`:''}
+ ${!c.ok||c.sT>25?`<div class="disc"><b>Periksa ulang.</b> ${!c.ok?'Tekanan kontak melebihi daya dukung izin keruntuhan geser. ':''}${c.sT>25?'Penurunan perkiraan lebih dari 25 mm (batas umum telapak terpisah). ':''}Perbesar telapak, perdalam Df, atau pertimbangkan pondasi dalam.</div>`:''}`})():''}
+ <p class="note">Faktor bentuk Vesić untuk persegi panjang (sc = 1 + (B/L)·Nq/Nc, sq = 1 + (B/L)·tanφ, sγ = 1 − 0,4·B/L), faktor kedalaman dq Brinch Hansen, faktor MAT Cwq/Cwγ AASHTO. Penurunan: q izin granular sudah dibatasi untuk penurunan ±25 mm (Meyerhof-Bowles); dikontrol juga dengan Schmertmann (profil Iz diinterpolasi ke telapak menerus bila L/B besar). Penurunan konsolidasi gambut/lempung lunak belum termasuk: hitung dari uji oedometer (Cc, Cα). FS 3 untuk daya dukung pondasi dangkal sesuai SNI 8460:2017.</p>`}
  else{const dsp=o.pile==='helical'?'Ø helix terbesar':'D',sxw=g.sx<(o.pile==='helical'?3:2.5)?`<div class="disc"><b>Jarak tiang terlalu rapat.</b> Minimum ${o.pile==='helical'?'3':'2,5'} × ${dsp} (umumnya 3 × ${dsp}).</div>`:'';
   const tipSoft=g.tip.code==='PT'||g.tip.code==='CLs',cap=gs?capSvg(gs,g):'';
   const rows=g.opts.map(x=>{const cur=gs&&x.n===gs.n;return`<tr${cur?' style="background:var(--accent-subtle)"':''}><td>${esc(x.lbl)}${cur?' ✓':''}</td><td class="n">${f(x.Eg,2)}</td><td class="n">${x.Lr!=null?UF('len',x.Lr):'> '+UF('len',g.Lmax)}</td><td class="n">${UF('len',x.Bx)} × ${UF('len',x.By)}</td><td>${x.Lr!=null?`<button class="sm" data-useL="${x.Lr}">Pakai L</button>`:''}</td></tr>`}).join('');
   body=`${sxw}<div class="cards">
- <div class="card"><div class="l">Kapasitas izin tiang tunggal · ${esc(PILE[o.pile])} ${hel?`shaft Ø${UF('dia',o.D)}, helix ${(r.hx.length?r.hx:[.3]).map(x=>'Ø'+UF('dia',x)).join(' / ')}`:`Ø${UF('dia',o.D)}`}, L = ${UF('len',o.L)}</div><div class="big">${UF('force',r.pl.Qa)}</div><div class="l">${hel?`Σ helix ${UF('force',r.pl.Qb)} (individual bearing), FS 2`:`Qs ${UF('force',r.pl.Qs)} + Qb ${UF('force',r.pl.Qb)}, FS 2,5 (SNI 8460:2017)`}${r.st?` · batas struktur ${UF('force',r.Pst)} (f'c ${f(r.st.fc,0)} MPa${r.st.t?`, tebal dinding ${f(r.st.t*1000,0)} mm`:''})${r.pl.Qgeo>r.Pst?' <b>menentukan</b>':''}`:''}</div></div>
+ <div class="card"><div class="l">Kapasitas izin tiang tunggal · ${esc(PILE[o.pile])} ${hel?`shaft Ø${UF('dia',o.D)}, helix ${(r.hx.length?r.hx:[.3]).map(x=>'Ø'+UF('dia',x)).join(' / ')}`:`Ø${UF('dia',o.D)}`}, L = ${UF('len',o.L)}</div><div class="big">${UF('force',r.pl.Qa)}</div><div class="l">${hel?`Σ helix ${UF('force',r.pl.Qb)} (individual bearing), FS 2`:`Qs ${UF('force',r.pl.Qs)} + Qb ${UF('force',r.pl.Qb)}, SF tekan ${f(r.FSp,1)} (SNI 8460:2017) · Qa geoteknik ${UF('force',r.pl.Qgeo)}`}${r.st?` · batas struktur ${UF('force',r.Pst)} (${r.st.man?'P izin pabrik (input)':`f'c ${f(r.st.fc,0)} MPa${r.st.fpe?`, fpe ${f(r.st.fpe,1)} MPa`:''}`}${r.st.t?`, tebal dinding ${f(r.st.t*1000,0)} mm`:''}) · penentu: <b>${r.pl.gov}</b>`:''}</div></div>
+ ${hel?'':`<div class="card"><div class="l">Kapasitas tarik (cabut) izin, SF tarik ${f(r.FSt,1)}</div><div class="big">${UF('force',r.pl.Qpa)}</div><div class="l">(selimut tarik ${UF('force',r.pl.Qt-r.pl.Wp)} + berat tiang ${UF('force',r.pl.Wp)}) / SF = ${UF('force',r.pl.Qtg)}${isFinite(r.Tst)?` · batas struktur ${r.st&&r.st.man&&o.Tman>0?'T izin pabrik':'dekompresi fpe·A'} ${UF('force',r.Tst)}`:' · bored: batas tarik dari tulangan, cek terpisah'} · penentu: <b>${r.pl.Qtg>r.Tst?'struktur':'geoteknik'}</b></div></div>`}
  <div class="card"><div class="l">Jumlah tiang per kolom (P = ${UF('force',o.P)})</div><div class="big">${gs?gs.n:'> 25'}</div><div class="l">${gs?`${esc(gs.lbl)}, efisiensi grup Eg = ${f(gs.Eg,2)} (Converse-Labarre) · Q grup ${UF('force',g.Qg)}`:'perpanjang atau perbesar tiang'}</div></div>
  <div class="card"><div class="l">Kedalaman ujung tiang perlu (untuk ${gs?gs.n:'–'} tiang)</div><div class="big">${g.Lr!=null?UF('len',g.Lr):'–'}</div><div class="l">${g.Lr!=null?`dari muka tanah · embedment di bawah pile cap ${UF('len',Math.max(0,g.Lr-o.Df))} · kebutuhan per tiang ${UF('force',g.qper)}`:'tidak tercapai sampai kedalaman investigasi'}</div></div>
  <div class="card"><div class="l">Jarak antar tiang (as ke as)</div><div class="big">${UF('len',g.s)}</div><div class="l">${f(g.sx,1)} × ${dsp} (min 2,5–3 × ${dsp}) · as tiang ke tepi pile cap ${UF('len',g.e)}</div></div>
@@ -1001,11 +1054,13 @@ function drawFound(){if(window.UI&&UI.seg)UI.seg($('#fUnit'));const inv=byId($('
   'Penurunan kelompok belum dihitung: cek dengan metode raft ekivalen pada 2/3 panjang tiang di lapisan pendukung (Tomlinson), terutama bila ada lempung/gambut di bawah ujung tiang. Tiang tunggal di lapisan keras umumnya < 10–15 mm pada beban kerja.'].filter(Boolean).map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
  <h3>Pilihan jumlah tiang dan kedalaman perlu</h3><div class="scroll"><table><thead><tr><th>Susunan</th><th class="n">Eg</th><th class="n">Kedalaman ujung perlu</th><th class="n">Pile cap</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
  <p class="note">Kedalaman perlu = panjang terpendek (langkah ${UF('len',.5)}, sampai kedalaman investigasi ${UF('len',inv.depth)}) yang memenuhi n × Eg × Qizin ≥ P. Tekan "Pakai L" untuk memakai panjang tersebut.</p>
- ${cv}${fieldHtml}`}
+ ${cv}
+ <details class="section" style="padding:10px 14px"><summary style="cursor:pointer;font-weight:500">Tabel kapasitas per kedalaman (Ø ${UF('dia',o.D)})</summary><div class="scroll"><table><thead><tr><th class="n">Kedalaman</th><th>Tanah di ujung</th><th class="n">Qa geoteknik</th><th class="n">Qa (pakai)</th>${hel?'':'<th class="n">Qpa tarik</th>'}<th>Penentu</th></tr></thead><tbody>${r.curve.map(c=>`<tr${Math.abs(c.L-o.L)<.5?' style="background:var(--accent-subtle)"':''}><td class="n">${UF('len',c.L)}</td><td>${esc((U[c.code]||[c.code])[0])}</td><td class="n">${UF('force',c.Qgeo)}</td><td class="n">${UF('force',c.Qa)}</td>${hel?'':`<td class="n">${UF('force',c.Qpa)}</td>`}<td>${c.gov}</td></tr>`).join('')}</tbody></table></div></details>
+ ${fieldHtml}`}
  $('#fOut').innerHTML=head+body;
  $('#fOut').querySelectorAll('[data-useL]').forEach(b=>b.onclick=()=>{setU('#fL','len',+b.dataset.usel);drawFound()});
- $('#fOut').insertAdjacentHTML('beforeend',`<p class="note">Metode: dangkal kohesif Skempton (Nc ≤ 9, su), granular Meyerhof-Bowles berbasis N-SPT untuk penurunan 25 mm. Tiang: selimut kohesif metode α (API: 0,5ψ^−0,5 untuk ψ ≤ 1, 0,5ψ^−0,25 untuk ψ > 1, untuk pancang dan pipa baja, 0,55 untuk bor), selimut granular Meyerhof 2N kPa (pancang), β O'Neill-Reese 1999 (bor, β × N/15 bila N < 15; lempung α 0,55 tanpa 1,5 m teratas dan 1D terbawah), atau API RP2GEO K = 0,8, δ dan batas per kepadatan (pipa baja, ujung dianggap plugged); ujung 9su, Meyerhof 40N·L/D ≤ 400N (pancang), 57,5N ≤ 4300 kPa (bor), Nq·σ'v dengan batas API (pipa baja). Helical: individual bearing tiap helix (9su atau σ'v·Nq), spasi ≥ 3D, gesekan shaft diabaikan, FS 2. Data lapangan: FHWA modified Gates Ru = 1,75√Ed·log(10Nb) − 100 kips (FS 3,5) dan ENR sebagai pembanding; helical T = tekanan hidrolik × faktor torsi drive head (torsi maks ÷ tekanan maks dari brosur, dianggap linear), Qu = Kt·T (ICC-ES AC358, Kt 10/9/7/6 ft⁻¹ untuk shaft 1,75"/2,875"/3,5"/4,5", di atasnya Perko 22/d^0,92). Perhitungan internal dalam SI, satuan lain hanya tampilan. Efisiensi grup Converse-Labarre Eg = 1 − θ[(n−1)m + (m−1)n]/(90mn), θ = atan(D/s) (susunan segitiga didekati 2 × 2). Kapasitas izin dibatasi kekuatan struktur tiang: spun pile (0,33f'c − 0,27fpe)·A netto, fpe 5 MPa, tebal dinding tipikal per diameter (ACI 543R); bored pile 0,25f'c·Ag. Untuk spun pile pakai tabel kapasitas pabrikan bila tersedia. Belum termasuk penurunan kelompok, beban lateral, likuifaksi, negative skin friction dan tekuk shaft helical.</p>`)}
-['#fRef','#fType','#fP','#fDf','#fFS','#fPile','#fD','#fL','#fHx','#fFc','#fBpf','#fE','#fEff','#fPsi','#fTf','#fTq','#fKt'].forEach(s=>$(s).addEventListener('input',drawFound));
+ $('#fOut').insertAdjacentHTML('beforeend',`<p class="note">Metode: dangkal kohesif Skempton (Nc ≤ 9, su), granular Meyerhof-Bowles berbasis N-SPT untuk penurunan 25 mm. Tiang: selimut kohesif metode α (API: 0,5ψ^−0,5 untuk ψ ≤ 1, 0,5ψ^−0,25 untuk ψ > 1, untuk pancang dan pipa baja, 0,55 untuk bor), selimut granular Meyerhof 2N kPa (pancang), β O'Neill-Reese 1999 (bor, β × N/15 bila N < 15; lempung α 0,55 tanpa 1,5 m teratas dan 1D terbawah), atau API RP2GEO K = 0,8, δ dan batas per kepadatan (pipa baja, ujung dianggap plugged); ujung 9su, Meyerhof 40N·L/D ≤ 400N (pancang), 57,5N ≤ 4300 kPa (bor), Nq·σ'v dengan batas API (pipa baja). Helical: individual bearing tiap helix (9su atau σ'v·Nq), spasi ≥ 3D, gesekan shaft diabaikan, FS 2. Data lapangan: FHWA modified Gates Ru = 1,75√Ed·log(10Nb) − 100 kips (FS 3,5) dan ENR sebagai pembanding; helical T = tekanan hidrolik × faktor torsi drive head (torsi maks ÷ tekanan maks dari brosur, dianggap linear), Qu = Kt·T (ICC-ES AC358, Kt 10/9/7/6 ft⁻¹ untuk shaft 1,75"/2,875"/3,5"/4,5", di atasnya Perko 22/d^0,92). Perhitungan internal dalam SI, satuan lain hanya tampilan. Efisiensi grup Converse-Labarre Eg = 1 − θ[(n−1)m + (m−1)n]/(90mn), θ = atan(D/s) (susunan segitiga didekati 2 × 2). Kapasitas izin dibatasi kekuatan struktur tiang: spun pile (0,33f'c − 0,27fpe)·A netto (IBC/ACI 543R, fpe dan tebal dinding dari input atau tipikal per diameter) atau P izin dari brosur pabrik (input manual); bored pile 0,25f'c·Ag. SF tekan dan SF tarik dari input (default 2,5 dan 3). Tarik: selimut (granular × 0,75) + berat tiang efektif, dibagi SF tarik, dibatasi gaya dekompresi fpe·A atau T izin pabrik untuk spun pile. Belum termasuk penurunan kelompok, beban lateral, likuifaksi, negative skin friction dan tekuk shaft helical.</p>`)}
+['#fRef','#fType','#fP','#fDf','#fFS','#fPile','#fD','#fL','#fHx','#fFc','#fBpf','#fE','#fEff','#fPsi','#fTf','#fTq','#fKt','#fShape','#fLB','#fSFc','#fSFt','#fDser','#fPsrc','#fTw','#fFpe','#fPman','#fTman','#oMat','#oSu','#oPhi','#oG'].forEach(s=>$(s).addEventListener('input',drawFound));
 $('#fPile').addEventListener('change',()=>{foundVis();drawFound()});$('#fSx').addEventListener('input',drawFound);
 $('#fMode').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{FMODE=b.dataset.v;store.set('gis-fmode',FMODE);drawFound()}));$('#fD').addEventListener('input',unitLabels);document.querySelectorAll('#t-pondasi [data-u]').forEach(e=>e.addEventListener('input',()=>{delete e.dataset.si},true));
 $('#fDrv').innerHTML=Object.entries(DRIVES).map(([k,v])=>`<option value="${k}">${esc(v.n)}</option>`).join('');
@@ -1332,7 +1387,7 @@ function drawUp(){$('#upList').innerHTML=UPLOADS.length?`<table class="stack"><t
 
 /* ---------- report ---------- */
 function reportHtml(){
- const inv=byId($('#fRef').value)||byId(active),o=foundInputs(),r=calcFound(inv,o),rs=nearest(proj.lat,proj.lon,+$('#pRad').value||5).slice(0,8),L=dLayers(inv),today=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+ const inv0=byId($('#fRef').value)||byId(active),o=foundInputs();let inv=invOvr(inv0,o),r=calcFound(inv,o);if(inv!==inv0&&effMode(o,r)==='deep'){inv=inv0;r=calcFound(inv,o)}const rs=nearest(proj.lat,proj.lon,+$('#pRad').value||5).slice(0,8),L=dLayers(inv),today=new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
  return`<h1 style="font-size:26px">Laporan screening geoteknik awal</h1><p>${esc(proj.name)} · ${f(proj.lat,5)}, ${f(proj.lon,5)} · ${today}</p>
  <div class="disc"><b>Batasan.</b> Laporan ini disusun otomatis dari data penyelidikan tanah (SI) terdekat dan korelasi empiris untuk screening awal. Tidak menggantikan penyelidikan tanah spesifik lokasi dan desain pondasi oleh geotechnical engineer yang berwenang.</div>
  <h2>1. Kesimpulan</h2><p><b>${r.usePile?'Pertimbangkan pondasi dalam (tiang).':'Pondasi dangkal memungkinkan.'}</b> Referensi ${esc(inv.id)} berjarak ${f(hav(proj.lat,proj.lon,inv.lat,inv.lon),2)} km dari lokasi proyek.</p><ul>${r.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
@@ -1340,11 +1395,11 @@ function reportHtml(){
  <h2>3. Profil tanah referensi ${esc(inv.id)}</h2><p>Elevasi +${f(inv.elev)} m, muka air tanah ${f(inv.gwl)} m, kedalaman ${f(inv.depth)} m.</p><div class="plots">${logSvgs(inv).join('')}</div>
  <table><thead><tr><th>Kedalaman (m)</th><th>Lapisan</th><th class="n">N</th><th class="n">su (kPa)</th><th class="n">φ' (°)</th><th class="n">γ (kN/m³)</th></tr></thead><tbody>${L.map(l=>`<tr><td>${f(l.top)}–${f(l.bot)}</td><td>${esc(U[l.code][0])}</td><td class="n">${f(l.N)}</td><td class="n">${l.su?f(l.su,0):'–'}</td><td class="n">${l.phi?f(l.phi):'–'}</td><td class="n">${f(l.g)}</td></tr>`).join('')}</tbody></table>
  <p>${anLine(inv)}</p>
- <h2>4. Screening pondasi</h2><p>Satuan: ${FU}.</p><table><tbody><tr><td>Struktur</td><td>${esc(o.type)}, beban kolom ${UF('force',o.P)}</td></tr><tr><td>Tipe pondasi</td><td>${effMode(o,r)==='deep'?'Dalam (tiang)':'Dangkal'}${o.mode==='auto'?' (otomatis dari rekomendasi)':' (dipilih manual)'}</td></tr>${effMode(o,r)!=='deep'?`<tr><td>Pondasi dangkal</td><td>Df ${UF('len',o.Df)}, FS ${o.FS}: q izin ${r.qB?UF('press',r.qB.q)+', telapak '+UF('len',r.Breq)+' × '+UF('len',r.Breq):'tidak memenuhi hingga B = '+UF('len',6)}</td></tr>`:`<tr><td>Kelompok tiang</td><td>${r.grp.sel?`${esc(r.grp.sel.lbl)}, Eg ${f(r.grp.sel.Eg,2)}, Q grup ${UF('force',r.grp.Qg)}; kedalaman ujung perlu ${r.grp.Lr!=null?UF('len',r.grp.Lr):'–'}; jarak tiang ${UF('len',r.grp.s)} (${f(r.grp.sx,1)}D); pile cap ${UF('len',r.grp.sel.Bx)} × ${UF('len',r.grp.sel.By)} × ±${UF('len',r.grp.capT)}`:'lebih dari 25 tiang: perbesar/perpanjang tiang'}</td></tr><tr><td>Tiang tunggal</td><td>${esc(PILE[o.pile])} Ø${UF('dia',o.D)}${o.pile==='helical'?' (helix '+(r.hx.length?r.hx:[.3]).map(x=>UF('dia',x)).join(' / ')+')':''}, L ${UF('len',o.L)}: Qult ${UF('force',r.pl.Qu)}, Qizin ${UF('force',r.pl.Qa)} (FS ${o.pile==='helical'?'2':'2,5'}), dasar pile cap Df ${UF('len',o.Df)}</td></tr>`}${effMode(o,r)==='deep'&&r.field.drive?`<tr><td>Data pemancangan</td><td>${f(o.bpf,0)} pukulan/ft, energi ${UF('energy',o.E)} × ${f(o.eff,2)}: FHWA Gates Qizin ${UF('force',r.field.drive.Qa)} (FS 3,5), ENR ${UF('force',r.field.drive.enr)}</td></tr>`:''}${effMode(o,r)==='deep'&&r.field.torque?`<tr><td>Torsi instalasi</td><td>T ${UF('torque',r.field.torque.T)}, Kt ${UF('kt',r.field.torque.Kt,1)}: Qult ${UF('force',r.field.torque.Qu)}, Qizin ${UF('force',r.field.torque.Qa)} (FS 2)</td></tr>`:''}</tbody></table>
+ <h2>4. Screening pondasi</h2><p>Satuan: ${FU}.</p><table><tbody><tr><td>Struktur</td><td>${esc(o.type)}, beban kolom ${UF('force',o.P)}</td></tr><tr><td>Tipe pondasi</td><td>${effMode(o,r)==='deep'?'Dalam (tiang)':'Dangkal'}${o.mode==='auto'?' (otomatis dari rekomendasi)':' (dipilih manual)'}</td></tr>${effMode(o,r)!=='deep'?`<tr><td>Pondasi dangkal</td><td>Df ${UF('len',o.Df)}, FS ${o.FS}: q izin ${r.qB?UF('press',r.qB.q)+', telapak B × L '+UF('len',r.Breq)+' × '+UF('len',r.Breq*(r.LB||1)):'tidak memenuhi hingga B = '+UF('len',6)}${r.Breq?(()=>{const c=shallowChecks(inv,o,r.Breq);return`; AASHTO qn ${UF('press',c.qu)}, q izin ${UF('press',c.qa)}, Q izin ${UF('force',c.Qall)} (≈ ${f(c.Qall/9.80665,1)} ton)${c.dr?`, termasuk kontrol drained lempung (φ' ${f(c.dr.phi,0)}°)`:''}`})():''}${inv!==inv0?' · override parameter tanah dipakai':''}</td></tr>`:`<tr><td>Kelompok tiang</td><td>${r.grp.sel?`${esc(r.grp.sel.lbl)}, Eg ${f(r.grp.sel.Eg,2)}, Q grup ${UF('force',r.grp.Qg)}; kedalaman ujung perlu ${r.grp.Lr!=null?UF('len',r.grp.Lr):'–'}; jarak tiang ${UF('len',r.grp.s)} (${f(r.grp.sx,1)}D); pile cap ${UF('len',r.grp.sel.Bx)} × ${UF('len',r.grp.sel.By)} × ±${UF('len',r.grp.capT)}`:'lebih dari 25 tiang: perbesar/perpanjang tiang'}</td></tr><tr><td>Tiang tunggal</td><td>${esc(PILE[o.pile])} Ø${UF('dia',o.D)}${o.pile==='helical'?' (helix '+(r.hx.length?r.hx:[.3]).map(x=>UF('dia',x)).join(' / ')+')':''}, L ${UF('len',o.L)}: Qult ${UF('force',r.pl.Qu)}, Qizin ${UF('force',r.pl.Qa)} (SF tekan ${f(r.FSp,1)}, penentu ${r.pl.gov})${o.pile!=='helical'?`, Q tarik izin ${UF('force',r.pl.Qpa)} (SF ${f(r.FSt,1)})`:''}, dasar pile cap Df ${UF('len',o.Df)}</td></tr>`}${effMode(o,r)==='deep'&&r.field.drive?`<tr><td>Data pemancangan</td><td>${f(o.bpf,0)} pukulan/ft, energi ${UF('energy',o.E)} × ${f(o.eff,2)}: FHWA Gates Qizin ${UF('force',r.field.drive.Qa)} (FS 3,5), ENR ${UF('force',r.field.drive.enr)}</td></tr>`:''}${effMode(o,r)==='deep'&&r.field.torque?`<tr><td>Torsi instalasi</td><td>T ${UF('torque',r.field.torque.T)}, Kt ${UF('kt',r.field.torque.Kt,1)}: Qult ${UF('force',r.field.torque.Qu)}, Qizin ${UF('force',r.field.torque.Qa)} (FS 2)</td></tr>`:''}</tbody></table>
  ${sel.length>1?`<h2>5. Penampang stratigrafi</h2><p>Titik: ${sel.map(esc).join(' → ')}</p>${sectionSvg(sel)}`:''}
  <h2>${sel.length>1?6:5}. Rekomendasi tindak lanjut</h2><ul><li>Lakukan penyelidikan tanah spesifik lokasi: minimal satu boring dengan SPT hingga lapisan keras dan CPT/sondir di setiap kelompok pondasi utama.</li><li>Uji laboratorium konsolidasi untuk lapisan gambut/lempung lunak bila ada, untuk analisis penurunan.</li><li>Verifikasi kapasitas tiang dengan uji beban statik atau PDA pada tahap konstruksi.</li></ul>`}
 function drawRep(){$('#rep').innerHTML=(byId($('#fRef').value)||byId(active))?reportHtml():'<p>Belum ada data SI. Upload laporan SI di tab Upload SI.</p>'}
-const repDoc=()=>`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Laporan screening geoteknik - ${esc(proj.name)}</title><style>:root{--ink:#111;--mut:#555;--line:#ccc;--pale:#eef2ff;--bg:#fff;--co2:#1240e0;--acc:#e2581f}body{font:14px/1.5 Arial,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:#111}h1,h2{color:#1240e0}h2{font-size:18px;border-bottom:2px solid #1240e0;padding-bottom:3px;margin-top:26px}table{border-collapse:collapse;width:100%;font-size:12.5px;margin:8px 0}th,td{border:1px solid #ccc;padding:4px 6px;text-align:left}th{background:#eef2ff}.n{text-align:right}.disc{border:2px solid #e2581f;padding:8px 12px;border-radius:6px}.plots{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px}svg{width:100%;height:auto}@media print{h2{break-after:avoid}.plots,svg{break-inside:avoid}}</style></head><body>${reportHtml()}<p style="color:#555;font-size:12px;margin-top:30px">Dibuat oleh Geotechnical Intelligence System (prototype). Cetak ke PDF dari browser: Ctrl/Cmd + P.</p></body></html>`;
+const repDoc=()=>`<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Laporan screening geoteknik - ${esc(proj.name)}</title><style>:root{--ink:#1a1a1a;--mut:#666;--line:#d9d9d9;--pale:#f5f5f5;--bg:#fff;--co2:#1a1a1a;--acc:#c23e00}body{font:14px/1.55 Inter,Arial,sans-serif;max-width:980px;margin:24px auto;padding:0 16px;color:var(--ink)}h1,h2{color:var(--ink);font-weight:600;letter-spacing:-.01em}h2{font-size:18px;border-bottom:1px solid var(--ink);padding-bottom:4px;margin-top:28px}table{border-collapse:collapse;width:100%;font-size:12.5px;margin:8px 0;font-variant-numeric:tabular-nums}th,td{border:1px solid var(--line);padding:4px 8px;text-align:left}th{background:var(--pale);font-weight:500}.n{text-align:right}.disc{border:1px solid var(--acc);border-inline-start-width:4px;padding:8px 12px;border-radius:8px}.plots{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}svg{width:100%;height:auto}@media print{h2{break-after:avoid}.plots,svg{break-inside:avoid}}</style></head><body>${reportHtml()}<p style="color:#555;font-size:12px;margin-top:30px">Dibuat oleh Geotechnical Intelligence System (prototype). Cetak ke PDF dari browser: Ctrl/Cmd + P.</p></body></html>`;
 function csv(){const h='id,type,project,year,lat,lon,elev,gwl,depth,top,bot,code,desc,N,su,phi,source';const out=[h];ALL().forEach(v=>dLayers(v).forEach(l=>out.push([v.id,v.type,v.project,v.year,v.lat,v.lon,v.elev,v.gwl,v.depth,l.top,l.bot,l.code,l.desc,f(l.N),l.su?f(l.su,0):'',l.phi?f(l.phi):'',v.src].map(x=>`"${String(x??'').replace(/"/g,'""')}"`).join(','))));return out.join('\n')}
 function normInv(x){if(!x||typeof x.id!=='string'||!x.id||x.lat==null||x.lon==null||!isFinite(x.lat)||!isFinite(x.lon))return null;const inv={id:x.id.replace(/[^\w.-]/g,'-'),type:x.type==='CPT'?'CPT':'BH',area:String(x.area||''),field:String(x.field||'').slice(0,60),site:String(x.site||'').slice(0,60),project:String(x.project||'Impor'),year:x.year||null,lat:+x.lat,lon:+x.lon,elev:+x.elev||0,gwl:x.gwl==null||x.gwl===''?null:+x.gwl,depth:+x.depth||0,layers:Array.isArray(x.layers)?x.layers.map(l=>({top:+l.top,bot:+l.bot,code:unitOf(l.code),desc:String(l.desc||'')})).filter(l=>l.bot>l.top):[],spt:Array.isArray(x.spt)?x.spt.map(p=>({d:+p.d,n:+p.n})).filter(p=>isFinite(p.d)&&isFinite(p.n)):[],cpt:Array.isArray(x.cpt)?x.cpt.map(p=>({d:+p.d,qc:+p.qc,fs:+p.fs||0})).filter(p=>isFinite(p.d)&&isFinite(p.qc)):[],lab:Array.isArray(x.lab)?x.lab.map(s=>({d:+s.d,code:unitOf(s.code),g:s.g==null?null:+s.g,w:s.w==null?null:+s.w,LL:s.LL==null?null:+s.LL,PI:s.PI==null?null:+s.PI,su:s.su==null?null:+s.su,phi:s.phi==null?null:+s.phi})):[],src:'upload',saved:x.saved||new Date().toISOString(),coord_raw:x.coord_raw?String(x.coord_raw).slice(0,120):''};
  if(!inv.depth)inv.depth=Math.max(0,...inv.layers.map(l=>l.bot),...inv.spt.map(p=>p.d),...inv.cpt.map(p=>p.d));return inv.depth?inv:null}
@@ -1468,18 +1523,22 @@ $('#aRef').addEventListener('change',()=>{active=$('#aRef').value;drawAn()});
 /* ---------- pondasi: kontrol tambahan ---------- */
 function qcAt(inv,a,b){const p=(inv.cpt||[]).filter(p=>p.d>=a&&p.d<=b);return p.length?avg(p.map(p=>p.qc)):NaN}
 /* kontrol keruntuhan geser umum (Vesić 1973) dan penurunan segera Schmertmann (1978), telapak bujur sangkar */
-function shallowChecks(inv,o,B){const L=dLayers(inv),at=z=>L.find(l=>z>=l.top&&z<l.bot)||L.at(-1),Df=o.Df,l=at(Df+B/2),q0=sigv(inv,Df),gw=inv.gwl??1;
- /* AASHTO LRFD 2012 ps. 10.6.3.1.2a: faktor muka air tanah Cwq, Cwγ (interpolasi linier) */
- const Cwq=gw>=Df?1:.5+.5*Math.max(gw,0)/Df,Cwg=gw<=Df?.5:gw>=1.5*B+Df?1:.5+.5*(gw-Df)/(1.5*B),gT=l.g,qT=svTot(inv,Df);let qu,meth;
- if(l.coh){qu=5.14*l.su*1.2*(1+.4*Math.min(Df/B,1))+qT*Cwq;meth=`φ = 0, su ${f(l.su,0)} kPa, Nc 5,14 · sc 1,2`}
- else{const p=(l.phi||30)*Math.PI/180,t=Math.tan(p),Nq=Math.exp(Math.PI*t)*Math.tan(Math.PI/4+p/2)**2,Ng=2*(Nq+1)*t,r=Df/B,dq=1+2*t*(1-Math.sin(p))**2*(r<=1?r:Math.atan(r));
-  qu=gT*Df*Nq*(1+t)*dq*Cwq+.5*gT*B*Ng*.6*Cwg;meth=`φ' ${f(l.phi||30,1)}°, Nq ${f(Nq,1)}, Nγ ${f(Ng,1)}, Cwq ${f(Cwq,2)}, Cwγ ${f(Cwg,2)}`}
- const phiB=l.coh?.5:.45;
- const qa=qu/o.FS,q=o.P/(B*B),dq=Math.max(q-svTot(inv,Df),0),zp=Df+B/2,Izp=.5+.1*Math.sqrt(dq/Math.max(sigv(inv,zp),1));let sum=0,src=new Set();
- for(let z=.05;z<2*B;z+=.1){const Iz=z<=B/2?.1+(Izp-.1)*z/(B/2):Izp*(2*B-z)/(1.5*B),y=Df+z,ly=at(y),qc=qcAt(inv,y-.25,y+.25);let E;
+function shallowChecks(inv,o,B){const L=dLayers(inv),at=z=>L.find(l=>z>=l.top&&z<l.bot)||L.at(-1),Df=o.Df,l=at(Df+B/2),q0=sigv(inv,Df),gw=inv.gwl??1,LB=o.LB||1,Lf=B*LB,bl=1/LB;
+ /* AASHTO LRFD 2012 ps. 10.6.3.1.2a: qn = c·Nc·sc + γ·Df·Nq·Cwq·sq·dq + ½·γ·B·Nγ·Cwγ·sγ, faktor MAT Cwq, Cwγ interpolasi linier */
+ const Cwq=gw>=Df?1:.5+.5*Math.max(gw,0)/Df,Cwg=gw<=Df?.5:gw>=1.5*B+Df?1:.5+.5*(gw-Df)/(1.5*B),gT=l.g,qT=svTot(inv,Df);
+ const drained=(phi,c)=>{const p=phi*Math.PI/180,t=Math.tan(p),Nq=Math.exp(Math.PI*t)*Math.tan(Math.PI/4+p/2)**2,Nc=(Nq-1)/t,Ng=2*(Nq+1)*t,r=Df/B,dq=1+2*t*(1-Math.sin(p))**2*(r<=1?r:Math.atan(r)),sc=1+bl*Nq/Nc,sq=1+bl*t,sg=1-.4*bl;
+  return{qn:c*Nc*sc+gT*Df*Nq*Cwq*sq*dq+.5*gT*B*Ng*Cwg*sg,Nc,Nq,Ng,sc,sq,sg,dq,phi}};
+ let F,qu,meth,dr=null;
+ if(l.coh){const sc=1+bl/5;qu=5.14*l.su*sc+qT*Cwq;F={Nc:5.14,Nq:1,Ng:0,sc,sq:1,sg:1,dq:1};meth=`φ = 0, su ${f(l.su,0)} kPa`;
+  const pd=o.ovr&&o.ovr.phi!=null?o.ovr.phi:26;dr=drained(pd,0);dr.qa=dr.qn/o.FS}
+ else{const pf=l.phi||30;F=drained(pf,0);qu=F.qn;meth=`φ' ${f(pf,1)}°`}
+ Object.assign(F,{Cwq,Cwg});
+ const phiB=l.coh?.5:.45,quG=dr?Math.min(qu,dr.qn):qu;
+ const qa=quG/o.FS,A=B*Lf,q=o.P/A,dq=Math.max(q-svTot(inv,Df),0),k=Math.min(1,(LB-1)/9),zpk=B/2*(1+k),zend=2*B*(1+k),Iz0=.1+.1*k,zp=Df+zpk,Izp=.5+.1*Math.sqrt(dq/Math.max(sigv(inv,zp),1));let sum=0,src=new Set();
+ for(let z=.05;z<zend;z+=.1){const Iz=z<=zpk?Iz0+(Izp-Iz0)*z/zpk:Izp*(zend-z)/(zend-zpk),y=Df+z,ly=at(y),qc=qcAt(inv,y-.25,y+.25);let E;
   if(ly.coh){E=Math.max(250*(ly.su||10),500);src.add('Eu ≈ 250·su (lempung)')}else if(isFinite(qc)){E=2.5*qc*1000;src.add('Es = 2,5·qc')}else{E=500*(ly.N*AN.er/60+15);src.add('Es = 500(N60 + 15) kPa')}sum+=Iz/E*.1}
  const C1=Math.max(.5,1-.5*q0/Math.max(dq,1e-6)),C2=1+.2*Math.log10(AN.t/.1),s0=C1*dq*sum*1000;
- return{qu,qa,meth,q,ok:q<=qa,s0,sT:s0*C2,C2,src:[...src].join(', '),phiB,qR:phiB*qu}}
+ return{qu:quG,qUndr:l.coh?qu:null,dr,F,qa,meth,q,ok:q<=qa,s0,sT:s0*C2,C2,src:[...src].join(', '),phiB,qR:phiB*quG,A,Lf,Qall:qa*A}}
 /* tiang dari sondir: metode Begemann/Meyerhof yang umum di Indonesia, Qa = qc·Ap/3 + JHL·K/5 */
 function cptPile(inv,o){if(!inv.cpt||!inv.cpt.length||o.pile==='helical')return null;const Lp=o.L,D=o.D,qc=qcAt(inv,Lp-8*D,Lp+4*D);if(!isFinite(qc))return null;
  const C=[...inv.cpt].sort((a,b)=>a.d-b.d);let jhl=0,prev=0;C.forEach(p=>{if(p.d<=Lp){jhl+=(p.fs||0)*(p.d-prev);prev=p.d}});
@@ -1654,8 +1713,8 @@ UI.coord=function(){const c=$('#mCoord');if(!document.querySelector('.leaflet-co
  map.on('contextmenu',e=>{const t=txt(e.latlng.lat,e.latlng.lng);navigator.clipboard?.writeText(t).then(()=>UI.toast('Koordinat disalin: '+t,'success'),()=>{})})};
 /* --- empty state for log --- */
 function uiEmptyLog(){const n=ALL().length;
- if(n)return`<div class="empty"><div class="ic">${uiIc('layers')}</div><h2>Pilih titik untuk melihat log</h2><p>Klik simbol borehole atau CPT di peta, buka tab Database, atau cari ID titik dengan Ctrl K.</p><div class="row" style="justify-content:center"><button type="button" data-go="db">${uiIc('db')}Buka database (${n} titik)</button><button type="button" data-act="cmd">${uiIc('search')}Cari titik</button></div></div>`;
- return`<div class="empty"><div class="ic">${uiIc('db')}</div><h2>Database masih kosong</h2><p>Mulai dengan mengunggah laporan soil investigation, atau impor file database (.json) dari versi lain aplikasi ini.</p><div class="row" style="justify-content:center"><button class="pri" type="button" data-go="upload">${uiIc('upload')}Upload laporan SI</button><button type="button" data-act="imp">${uiIc('download')}Impor database (.json)</button></div>
+ if(n)return`<div class="empty"><div class="hl-fig" data-fig="terrain" data-label="Ilustrasi garis: pilar tanah yang naik mengikuti kursor"></div><div class="ic">${uiIc('layers')}</div><h2>Pilih titik untuk melihat log</h2><p>Klik simbol borehole atau CPT di peta, buka tab Database, atau cari ID titik dengan Ctrl K.</p><div class="row" style="justify-content:center"><button type="button" data-go="db">${uiIc('db')}Buka database (${n} titik)</button><button type="button" data-act="cmd">${uiIc('search')}Cari titik</button></div></div>`;
+ return`<div class="empty"><div class="hl-fig" data-fig="sieve" data-label="Ilustrasi garis: susunan saringan uji butiran tanah"></div><div class="ic">${uiIc('db')}</div><h2>Database masih kosong</h2><p>Mulai dengan mengunggah laporan soil investigation, atau impor file database (.json) dari versi lain aplikasi ini.</p><div class="row" style="justify-content:center"><button class="pri" type="button" data-go="upload">${uiIc('upload')}Upload laporan SI</button><button type="button" data-act="imp">${uiIc('download')}Impor database (.json)</button></div>
  <div class="steps"><div><b>1. Upload PDF</b>Satu file, banyak file, atau ZIP. Data BH, SPT dan CPT diekstrak lalu ditinjau.</div><div><b>2. Lihat di peta</b>Log bor, grafik N-SPT/qc, penampang dan perbandingan antar titik.</div><div><b>3. Screening</b>Cari SI terdekat dari lokasi proyek dan dapatkan rekomendasi pondasi awal.</div></div></div>`}
 /* --- database tab --- */
 var uiDb={q:'',t:'',f:'',sort:'id',dir:1,chk:new Set()};
