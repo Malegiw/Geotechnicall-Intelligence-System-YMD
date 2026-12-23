@@ -44,6 +44,8 @@ Aplikasi ini **satu file statis** (`index.html`). Tidak ada server, tidak perlu 
 
 - v3 (Desember 2026): gaya monokrom netral dengan aksen oranye keselamatan, judul Inter tebal, tombol berbentuk pil dan header kapsul mengambang (terinspirasi supahero.io, tanpa menyalin aset).
 - Pemilih peta ringkas (ikon lapisan di kanan atas peta): kartu pratinjau basemap 3 kolom dan saklar overlay.
+- **Bahasa dan tema (23 Des 2026):** tombol palet di kanan atas membuka pilihan bahasa (Indonesia, English), mode (perangkat, terang, gelap) dan lima tema warna (Standar, Air tanah, Pasir, Hutan, Kontras tinggi). Pilihan tersimpan per browser (`gis-lang`, `gis-theme`, `gis-tema`). Laporan .html mengikuti bahasa yang dipilih. Nama proyek, deskripsi lapisan dan data lain dari laporan tidak diterjemahkan, dan hasil hitungan tidak bergantung pada bahasa.
+- **Menambah teks baru:** tulis teks Indonesia di dalam `_t('...')` atau `` _t`... ${nilai} ...` ``, lalu tambahkan padanannya di kamus `EN` pada `index.html`. Nilai menjadi `{0}`, `{1}`, dan seterusnya. Teks tanpa padanan tetap tampil dalam bahasa Indonesia. Teks yang disimpan ke database (misalnya status) tetap bahasa Indonesia dan diterjemahkan hanya saat ditampilkan.
 
 ## Sinkronisasi antar perangkat (laptop, iPad, HP)
 
